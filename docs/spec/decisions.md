@@ -2154,6 +2154,28 @@ this ledger stands without them.
   of 55 again after the `monitor` fix (`d64-monitor-2026-10-31`, at 819a0848).
   Supersedes D51's awareness-on refusal and `force`; D63's awareness-off tier
   stays. Contract: [fleet](toolboxes/fleet.md).
+- **D65 (2026-12-07, probed on 9.4.9 and 9.5.6; owner)** — A request
+  timeout gets its own guidance, not "cannot reach Kibana". kibana-py raises
+  `ConnectionTimeout` (a `ConnectionError`, so a `TransportError`) for both a
+  connect and a read timeout, and the adapter mapped every `TransportError`
+  to "cannot reach Kibana — check that the server's KIBANA_URL is
+  reachable". A read timeout means Kibana got the request: on 9.4.9 a
+  `create_agent_policy` with `monitoring_enabled`, which upgraded
+  `elastic_agent` from the bundled 2.9.6 to the registry's 2.9.7 inside the
+  request, answered 200 after 10.9 s with the policy created, past the
+  client's 10 s timeout. Told Kibana was unreachable, a model retries and
+  writes twice or meets a name conflict. The timeout now reads "Kibana did
+  not answer before the request timed out, and may still finish it — before
+  retrying a write, check with the matching get or list tool whether it
+  took effect (a retry can apply it twice); if every call times out, check
+  that the server's KIBANA_URL is reachable". The class carries no reliable
+  connect/read split across transports, so one text covers both. A per-call
+  timeout for slow installs stays open (roadmap, D51). Evidence:
+  `test_translated_connection_timeout_says_kibana_may_finish_the_request`,
+  `test_translated_connection_error_still_says_cannot_reach_kibana`
+  (unit) and `test_request_timeout_names_check_before_retry_live`
+  (contract). Refines D17's guidance for this one error; no recorded replay
+  turn carries the old text.
 
 ## Scope and licensing (probed on Basic)
 

@@ -5,6 +5,7 @@ from kibana.exceptions import (
     AuthenticationException,
     AuthorizationException,
     BadRequestError,
+    ConnectionError,
     ConnectionTimeout,
     InvalidSpaceIdError,
     NotFoundError,
@@ -309,9 +310,24 @@ def test_translated_space_not_found_returns_tagged_guidance():
     assert "omit `space`" in out.message
 
 
-def test_translated_subclass_dispatch_connection_timeout():
-    # ConnectionTimeout subclasses TransportError — ordered isinstance, not exact type
+def test_translated_connection_timeout_says_kibana_may_finish_the_request():
+    # D65: a read timeout means Kibana got the request and may still finish it
+    # (a monitoring create_agent_policy outlasted the timeout while Kibana
+    # created the policy), so the text says to check before retrying a write.
+    # ConnectionTimeout subclasses ConnectionError and TransportError: its arm
+    # comes first. A connect timeout is the same class, so KIBANA_URL is named too.
     out = _translated(ConnectionTimeout("boom"), None)
+    assert isinstance(out, KibanaUnavailable)
+    assert out.message == (
+        "Kibana did not answer before the request timed out, and may still finish it — "
+        "before retrying a write, check with the matching get or list tool whether it took "
+        "effect (a retry can apply it twice); if every call times out, check that the "
+        "server's KIBANA_URL is reachable"
+    )
+
+
+def test_translated_connection_error_still_says_cannot_reach_kibana():
+    out = _translated(ConnectionError("refused"), None)
     assert isinstance(out, KibanaUnavailable)
     assert out.message == "cannot reach Kibana — check that the server's KIBANA_URL is reachable"
 

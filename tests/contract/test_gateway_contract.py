@@ -232,6 +232,22 @@ def test_get_dashboard_data_missing_raises_notfound(gateway):
         gateway.get_dashboard_data("no-such-dashboard-id-xyz")
 
 
+def test_request_timeout_names_check_before_retry_live():
+    # D65: kibana-py raises its own ConnectionTimeout (translated from
+    # elastic_transport's) for a real timeout, and the gateway's text says Kibana
+    # may still finish the request rather than "cannot reach Kibana".
+    from kibana_mcp.core.errors import KibanaUnavailable
+
+    with KibanaPyGateway.connect(
+        os.environ["KIBANA_URL"], os.environ["KIBANA_TEST_API_KEY"]
+    ) as gw:
+        gw._client = gw._client.options(request_timeout=0.001)
+        with pytest.raises(KibanaUnavailable) as exc:
+            gw.list_agent_policies()
+    assert exc.value.message.startswith(
+        "Kibana did not answer before the request timed out, and may still finish it")
+
+
 def test_kibana_status_live(gateway):
     s = gateway.get_kibana_status()
     assert s.overall_level == "available"  # seeded stack is healthy
