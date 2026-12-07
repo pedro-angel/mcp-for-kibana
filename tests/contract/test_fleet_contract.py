@@ -528,14 +528,22 @@ def test_uninstall_elastic_agent_refused_while_monitoring_live(gateway):
                 pass
         return found
 
-    before, views_before = _package_status(gateway, "elastic_agent"), views()
+    item = gateway._client.fleet_epm.get_package(pkg_name="elastic_agent").body["item"]
+    before, views_before = item.get("status"), views()
+    latest = item["version"]  # the registry's newest, read before anything installs
+    installed = (item.get("installationInfo") or {}).get("version")
     pol = None
     try:
-        if before != "installed":
-            # A monitoring agent policy installs it during the create, which then
-            # outlasts the client's 10 s timeout (probed): install it first.
+        if installed != latest:
+            # A monitoring agent policy installs (or upgrades to) the registry's
+            # newest elastic_agent during the create, which then outlasts the
+            # client's 10 s timeout (probed): install that version first. Named,
+            # not left to Kibana: an install without a version takes the copy
+            # bundled with Kibana when there is one (2.9.6 in 9.4.9 and 9.5.6),
+            # and once the registry has a newer one the create upgrades to it
+            # anyway (2.9.7 from 2026-12-02: create 10.9 s on 9.4.9, 9.1 s on 9.5.6).
             gateway._client.options(request_timeout=120).fleet_epm.install_package(
-                pkg_name="elastic_agent")
+                pkg_name="elastic_agent", pkg_version=latest)
         pol = gateway.create_agent_policy(
             name=f"mcp-d51-mon-{uuid.uuid4().hex[:8]}", namespace="default",
             monitoring_enabled=["logs", "metrics"])
