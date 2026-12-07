@@ -12,6 +12,17 @@ version section.
 
 ### Fixed
 
+- **A request that times out no longer reads as "cannot reach Kibana".**
+  Kibana may still finish a request the client gave up on: on 9.4.9 a
+  `create_agent_policy` with `monitoring_enabled` that upgraded
+  `elastic_agent` took 10.9 s, past the 10 s timeout, and created the
+  policy. A timeout now says "Kibana did not answer before the request
+  timed out, and may still finish it — before retrying a write, check with
+  the matching get or list tool whether it took effect (a retry can apply
+  it twice); if every call times out, check that the server's KIBANA_URL is
+  reachable". A refused or failed connection keeps "cannot reach Kibana"
+  (D65).
+
 - **The `elastic_agent` uninstall contract test installs the version Fleet
   upgrades to.** `test_uninstall_elastic_agent_refused_while_monitoring_live`
   installed `elastic_agent` without a version, so Kibana took the copy bundled

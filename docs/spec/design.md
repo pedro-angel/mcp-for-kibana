@@ -133,6 +133,11 @@ Error guidance:
   `Kibana rejected the payload:` plus Kibana's validation detail. These
   strings are product contract: the e2e-replay tier replays recorded model
   turns that recovered *because* of them, and fails if they regress.
+- A request that times out is not reported as unreachable: Kibana may
+  still finish it, so the text says to check with the matching get or list
+  tool before retrying a write, and names `KIBANA_URL` only for when every
+  call times out. A refused or failed connection keeps "cannot reach
+  Kibana — check that the server's KIBANA_URL is reachable" (D65).
 
 Identity and state:
 
