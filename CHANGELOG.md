@@ -10,6 +10,13 @@ version section.
 
 ## [Unreleased]
 
+### Security
+
+- Locked filelock moved to 4.3.3 (dev-only: from pre-commit's virtualenv and
+  pip-audit's cache), past 30 advisories `pip-audit` reported on 2026-12-06
+  against 4.2.4 (ids between CVE-2026-144333 and CVE-2026-144405, fixed in 4.3.0 or
+  earlier). `make check`'s audit step fails without it.
+
 ## [0.5.0] - 2026-11-15
 
 ### Added
