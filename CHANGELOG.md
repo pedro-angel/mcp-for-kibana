@@ -10,6 +10,36 @@ version section.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A request that times out no longer reads as "cannot reach Kibana".**
+  Kibana may still finish a request the client gave up on: on 9.4.9 a
+  `create_agent_policy` with `monitoring_enabled` that upgraded
+  `elastic_agent` took 10.9 s, past the 10 s timeout, and created the
+  policy. A timeout now says "Kibana did not answer before the request
+  timed out, and may still finish it — before retrying a write, check with
+  the matching get or list tool whether it took effect (a retry can apply
+  it twice); if every call times out, check that the server's KIBANA_URL is
+  reachable". A refused or failed connection keeps "cannot reach Kibana"
+  (D65).
+
+- **The `elastic_agent` uninstall contract test installs the version Fleet
+  upgrades to.** `test_uninstall_elastic_agent_refused_while_monitoring_live`
+  installed `elastic_agent` without a version, so Kibana took the copy bundled
+  with it (2.9.6 in 9.4.9 and 9.5.6). Since the registry published 2.9.7 on
+  2026-12-02, creating the monitoring agent policy upgraded the package inside
+  the request and outlasted the client's 10 s timeout. That failed contract
+  (Kibana 9.4.9) on `main` and on every pull request; 9.5.6 passed by under a
+  second. The test now installs the registry's newest version first, and also
+  when an older one is already installed.
+
+### Security
+
+- Locked filelock moved to 4.3.3 (dev-only: from pre-commit's virtualenv and
+  pip-audit's cache), past 30 advisories `pip-audit` reported on 2026-12-06
+  against 4.2.4 (ids between CVE-2026-144333 and CVE-2026-144405, fixed in 4.3.0 or
+  earlier). `make check`'s audit step fails without it.
+
 ## [0.5.0] - 2026-11-15
 
 ### Added
