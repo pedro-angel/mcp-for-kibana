@@ -23,6 +23,16 @@ version section.
   reachable". A refused or failed connection keeps "cannot reach Kibana"
   (D65).
 
+- **The `elastic_agent` uninstall contract test installs the version Fleet
+  upgrades to.** `test_uninstall_elastic_agent_refused_while_monitoring_live`
+  installed `elastic_agent` without a version, so Kibana took the copy bundled
+  with it (2.9.6 in 9.4.9 and 9.5.6). Since the registry published 2.9.7 on
+  2026-12-02, creating the monitoring agent policy upgraded the package inside
+  the request and outlasted the client's 10 s timeout. That failed contract
+  (Kibana 9.4.9) on `main` and on every pull request; 9.5.6 passed by under a
+  second. The test now installs the registry's newest version first, and also
+  when an older one is already installed.
+
 ## [0.5.0] - 2026-11-15
 
 ### Added
