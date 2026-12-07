@@ -20,6 +20,7 @@ from kibana.exceptions import (
     AuthorizationException,
     BadRequestError,
     ConflictError,
+    ConnectionTimeout,
     InvalidSpaceIdError,
     KibanaException,
     NotFoundError,
@@ -200,6 +201,14 @@ def _auth_error(e: AuthenticationException | AuthorizationException, fix: str) -
     return f"Kibana rejected the API key or permissions: {e.message} — {fix}"
 
 
+_TIMEOUT_GUIDANCE = (
+    "Kibana did not answer before the request timed out, and may still finish it — "
+    "before retrying a write, check with the matching get or list tool whether it took "
+    "effect (a retry can apply it twice); if every call times out, check that the "
+    "server's KIBANA_URL is reachable"
+)
+
+
 def _translated(e: BaseException, space: str | None) -> BaseException:
     """One shared map for the decorator and connect(): ordered isinstance
     dispatch (the kibana-py hierarchy nests); every arm keeps its current
@@ -223,6 +232,13 @@ def _translated(e: BaseException, space: str | None) -> BaseException:
         return KibanaRejected("Kibana rejected the request (conflict)", detail=str(e.message))
     if isinstance(e, BadRequestError):
         return KibanaRejected("Kibana rejected the payload", detail=str(e.message))
+    if isinstance(e, ConnectionTimeout):
+        # Before TransportError (its ancestor). A read timeout means Kibana got
+        # the request and may still finish it: a create_agent_policy with
+        # monitoring_enabled that installs elastic_agent outlasted the client's
+        # timeout while Kibana created the policy (D65). A connect timeout is
+        # the same class, so the text also names KIBANA_URL.
+        return KibanaUnavailable(_TIMEOUT_GUIDANCE)
     if isinstance(e, TransportError):
         return KibanaUnavailable(
             "cannot reach Kibana — check that the server's KIBANA_URL is reachable"
