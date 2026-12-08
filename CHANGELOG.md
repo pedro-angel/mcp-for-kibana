@@ -10,6 +10,16 @@ version section.
 
 ## [Unreleased]
 
+### Changed
+
+- **Supported Kibana moves to 9.5.7 and 9.4.10, and kibana-py to 0.7.1.**
+  kibana-py 0.6.3 moved `kibana.SUPPORTED_VERSIONS` to those patches, and
+  the CI matrix reads its set from there. The stack pins in
+  `elastic-start-local/.env.example` and `.env.ephemeral.example` follow, so
+  the local tiers, the ephemeral tiers and `make dod` run on 9.5.7. The floor
+  is `kibana-py>=0.7.1`, whose `observability` extra supports OpenTelemetry
+  1.46. Nothing the gateway calls changed (D30).
+
 ### Fixed
 
 - **A request that times out no longer reads as "cannot reach Kibana".**
