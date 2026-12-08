@@ -43,6 +43,14 @@ version section.
   second. The test now installs the registry's newest version first, and also
   when an older one is already installed.
 
+- **Every merge to `main` keeps its own CI result.** `checks` and
+  `integration` shared one concurrency group per ref with
+  `cancel-in-progress: true`, so a merge landing while the previous merge's
+  runs were going cancelled them. Six merge commits on `main` were left with
+  cancelled `checks` and `integration` runs. On `main` the group is now the
+  commit SHA, so no run there cancels another. Pull request refs still cancel
+  their superseded runs.
+
 ### Security
 
 - Locked filelock moved to 4.3.3 (dev-only: from pre-commit's virtualenv and
