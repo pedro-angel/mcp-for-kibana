@@ -10,6 +10,14 @@ version section.
 
 ## [Unreleased]
 
+### Added
+
+- **Python 3.15 is supported and tested.** The `unit` job runs on 3.12, 3.13,
+  3.14 and 3.15, and the package lists the 3.15 classifier. The Docker image
+  already runs on `python:3.15-slim`. `grpcio` moves from 1.82.1 to 1.86.0;
+  1.82.1 has no CPython 3.15 wheel (1.84.0 is the first), so `uv sync` on
+  3.15 compiled it from source.
+
 ### Fixed
 
 - **A request that times out no longer reads as "cannot reach Kibana".**

@@ -6,7 +6,7 @@ readme = "README.md"
 license = "Apache-2.0"
 # 3.12 is the true floor: the codebase uses PEP 695 type-parameter syntax
 # (e.g. `def _translate_errors[F: Callable]` in adapters/kibana/gateway.py),
-# which is 3.12+. Verified: the full unit suite passes on 3.12, 3.13, and 3.14
+# which is 3.12+. Verified: the full unit suite passes on 3.12 through 3.15
 # (CI runs the matrix). Earlier `>=3.14` was an artifact of the dev machine,
 # not a real requirement — and it did not match the kibana-py sibling either.
 requires-python = ">=3.12"
@@ -22,6 +22,7 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Topic :: System :: Monitoring",
     "Topic :: Software Development :: Libraries :: Application Frameworks",
     "Typing :: Typed",

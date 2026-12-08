@@ -85,7 +85,7 @@ jobs:
         run: make package
 
   # Exercise the widened Python floor (>=3.12) across the whole supported range so
-  # a 3.13/3.14-only feature can't slip past the single-interpreter `python` job.
+  # a 3.13+-only feature can't slip past the single-interpreter `python` job.
   # Unit tier only (fakes, no stack); coverage gate rides along via `make test`.
   unit:
     runs-on: ubuntu-latest
@@ -93,7 +93,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.12", "3.13", "3.14"]
+        python-version: ["3.12", "3.13", "3.14", "3.15"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install uv
