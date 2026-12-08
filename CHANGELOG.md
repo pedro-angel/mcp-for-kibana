@@ -18,6 +18,16 @@ version section.
   1.82.1 has no CPython 3.15 wheel (1.84.0 is the first), so `uv sync` on
   3.15 compiled it from source.
 
+### Changed
+
+- **Supported Kibana moves to 9.5.7 and 9.4.10, and kibana-py to 0.7.1.**
+  kibana-py 0.6.3 moved `kibana.SUPPORTED_VERSIONS` to those patches, and
+  the CI matrix reads its set from there. The stack pins in
+  `elastic-start-local/.env.example` and `.env.ephemeral.example` follow, so
+  the local tiers, the ephemeral tiers and `make dod` run on 9.5.7. The floor
+  is `kibana-py>=0.7.1`, whose `observability` extra supports OpenTelemetry
+  1.46. Nothing the gateway calls changed (D30).
+
 ### Fixed
 
 - **A request that times out no longer reads as "cannot reach Kibana".**
@@ -40,6 +50,14 @@ version section.
   (Kibana 9.4.9) on `main` and on every pull request; 9.5.6 passed by under a
   second. The test now installs the registry's newest version first, and also
   when an older one is already installed.
+
+- **Every merge to `main` keeps its own CI result.** `checks` and
+  `integration` shared one concurrency group per ref with
+  `cancel-in-progress: true`, so a merge landing while the previous merge's
+  runs were going cancelled them. Six merge commits on `main` were left with
+  cancelled `checks` and `integration` runs. On `main` the group is now the
+  commit SHA, so no run there cancels another. Pull request refs still cancel
+  their superseded runs.
 
 ### Security
 

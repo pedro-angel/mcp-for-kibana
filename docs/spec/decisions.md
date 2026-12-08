@@ -35,7 +35,7 @@ this ledger stands without them.
 
 - **D30 (2026-10-04)** — The supported Kibana set is kibana-py's, and the
   stack pin is its newest version. `kibana.SUPPORTED_VERSIONS` (kibana-py ≥
-  0.6.2; today 9.5.6 and 9.4.9) is the one declaration: the CI contract job fans
+  0.7.1; today 9.5.7 and 9.4.10) is the one declaration: the CI contract job fans
   out over it — contract tier and e2e replay on every line — and
   `scripts/stack.sh up` takes an `ES_LOCAL_VERSION` override, so one script
   provisions either line. The pin in `.env.example` and `.env.ephemeral.example`
@@ -61,6 +61,13 @@ this ledger stands without them.
   Evidence: `make dod` on a fresh, seeded 9.5.6 stack and the CI contract
   matrix on both pins (the pull request that moved them records the
   verdict) — no gateway change.
+  **Moved 2026-12-08 to 9.5.7 and 9.4.10** (kibana-py 0.6.3 moved its pins;
+  the floor is 0.7.1, the newest release, which adds OpenTelemetry 1.46
+  support to its `observability` extra and changes nothing the gateway
+  calls). Evidence: `make dod` on a fresh, seeded 9.5.7 stack, the contract
+  tier and e2e replay on a fresh 9.4.10 stack, and the CI matrix on both
+  pins (the pull request that moved them records the verdicts) — no gateway
+  change.
 - **D34 (2026-10-12)** — A per-tool allow list, `KIBANA_MCP_TOOLS` (owner
   spec), is the third selection axis beside toolbox and tier. Semantics:
   **published = listed ∩ tier**, nothing else. **The list alone decides**:

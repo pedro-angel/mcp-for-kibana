@@ -10,9 +10,11 @@ on:
 permissions:
   contents: read
 
-# Cancel superseded runs on the same ref so a rapid push sequence doesn't pile up CI.
+# A PR ref cancels its superseded runs so a rapid push sequence doesn't pile up CI.
+# On main each commit gets its own group: a shared group keeps one pending run and
+# cancels the one before it, so a quick run of merges would leave some untested.
 concurrency:
-  group: checks-${{ github.ref }}
+  group: checks-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
   cancel-in-progress: true
 
 # Re-runs the IDENTICAL .pre-commit-config.yaml, so local hooks and CI cannot drift.
