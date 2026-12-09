@@ -27,6 +27,9 @@ PROJECT=mcp-for-kibana-fleet-ephemeral
 ENVFILE="$STACK_DIR/.env.ephemeral"
 FLEETENV="$STACK_DIR/.env.fleet.ephemeral"
 
+# A cloud VM starts with no Docker daemon (scripts/docker-up.sh; a no-op elsewhere).
+scripts/docker-up.sh
+
 # Fail fast if the always-on dev stack is running: the Docker VM can't hold two
 # Elastic stacks at once (a 2nd would OOM or fail to bind its ES/Kibana). The
 # operator stops it first — same contract as ephemeral_stack.sh. `ps -q` (no -a)

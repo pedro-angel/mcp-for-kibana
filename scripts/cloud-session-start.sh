@@ -4,20 +4,13 @@
 # Brings a fresh session VM up to "can actually work on this repository": a running
 # Docker daemon, and the dev environment `make setup` builds.
 #
-# Docker: the environment cache is a filesystem snapshot. It carries the images that
-# scripts/cloud-setup.sh pulled, but not the daemon that pulled them, so every session
-# starts with dockerd absent -- and PID 1 on the session VM is a Firecracker init shim
-# rather than systemd, so there is no service manager to start it. Without this hook,
-# scripts/stack.sh up and both ephemeral tiers fail in every session after the first.
-#
-# The dev environment: .venv lives inside the repository, and the repository is cloned
-# fresh for every session, so no snapshot can carry it -- it is built here or it does
-# not exist. Synchronous on purpose: about a minute of session start, and nothing in the
-# session runs before its tools exist.
-#
-# The same Docker start logic lives in scripts/cloud-setup.sh. The duplication is
-# forced: that script is fetched standalone by the environment's bootstrap, before the
-# repository exists on disk, so it cannot source anything from here.
+# Claude Project threads do not run this hook (they skip .claude/settings.json hooks), so
+# nothing here may be the only way to get either. scripts/docker-up.sh starts the daemon,
+# and every script that brings up a stack or builds the image calls it on demand; the
+# make targets run their tools through `uv run`, which builds .venv on first use, and the
+# git hooks install with the first make target that needs .venv. This hook only does the
+# same up front, so a standalone session starts ready. Synchronous on purpose: about a
+# minute of session start, and nothing in the session runs before its tools exist.
 #
 # Local sessions exit at the first line: CLAUDE_CODE_REMOTE is "true" only inside a
 # cloud session VM. Ported from the sibling kibana-py repository, where it runs in
@@ -32,36 +25,8 @@ fi
 cd "$(dirname "$0")/.." || exit 0
 
 start_docker() {
-  if docker info >/dev/null 2>&1; then
-    echo "[cloud-session-start] docker daemon already running"
-    return 0
-  fi
-
-  # The snapshot also carries the setup run's /var/run/docker.pid. Its PID is
-  # meaningless on a freshly booted VM, but low PIDs are reused early in boot, so
-  # dockerd can find an unrelated live process behind it and refuse to start. No
-  # dockerd is running here -- docker info just failed -- so a pidfile is stale.
-  # The containerd dockerd supervises leaves its own pidfile in the snapshot too,
-  # and a reused PID behind it makes dockerd fail "failed to start containerd:
-  # ... process with PID N is still running" (seen on a resumed session).
-  if ! pgrep -x dockerd >/dev/null 2>&1; then
-    rm -f /var/run/docker.pid /var/run/docker/containerd/containerd.pid
-  fi
-
-  local log=/var/log/mcp-for-kibana-dockerd.log
-  touch "$log" 2>/dev/null || log=/tmp/mcp-for-kibana-dockerd.log
-  nohup dockerd >>"$log" 2>&1 &
-
-  for _ in $(seq 1 20); do
-    if docker info >/dev/null 2>&1; then
-      echo "[cloud-session-start] started dockerd (server $(docker version --format '{{.Server.Version}}' 2>/dev/null))"
-      return 0
-    fi
-    sleep 1
-  done
-
-  # Never fail the session over this: report it and let the stack commands surface it.
-  echo "[cloud-session-start] dockerd did not come up; see $log"
+  # One copy of the logic, shared with the scripts that need Docker.
+  bash scripts/docker-up.sh
 }
 
 start_dev_environment() {

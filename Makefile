@@ -12,10 +12,25 @@
 
 # --- Setup --------------------------------------------------------------
 
+# Claude Project threads skip the SessionStart hook (scripts/cloud-session-start.sh) that
+# runs `make setup`, so nothing may depend on it having run. `uv run` builds .venv on
+# first use, and the scripts that need Docker start it (scripts/docker-up.sh). What is
+# left is the git hooks: the leaves below install them on first use, keyed on the
+# commit-msg hook file, so a thread's first commit is checked like any other. Not in
+# GitHub Actions, where the workflows run the hooks themselves and a checkout never
+# commits. One command string for both entry points, and no `$(MAKE) setup`, because the
+# vocabulary hook refuses recursive make.
+HOOKS_INSTALL = uv run pre-commit install --hook-type pre-commit --hook-type commit-msg
+GIT_HOOKS := $(if $(GITHUB_ACTIONS),,$(shell git rev-parse --git-path hooks 2>/dev/null)/commit-msg)
+
 .PHONY: setup
 setup: ## Install dev env: uv sync + git hooks (re-run after uv sync replaces .venv)
 	uv sync --group docs
-	uv run pre-commit install --hook-type pre-commit --hook-type commit-msg
+	$(HOOKS_INSTALL)
+
+# Not a phony target: it exists exactly when the hooks are installed.
+$(GIT_HOOKS):
+	$(HOOKS_INSTALL)
 
 # --- Local test stack (docker) -------------------------------------------
 
@@ -46,7 +61,7 @@ stack-destroy: ## DESTRUCTIVE: stop stack, delete volumes and elastic-start-loca
 # --- Tests ----------------------------------------------------------------
 
 .PHONY: test
-test: ## Run unit tests with coverage (no stack; fail_under lives in pyproject [tool.coverage.report])
+test: | $(GIT_HOOKS) ## Run unit tests with coverage (no stack; fail_under lives in pyproject [tool.coverage.report])
 	uv run pytest -q --cov=kibana_mcp --cov-report=term-missing
 
 .PHONY: test-contract
@@ -96,11 +111,11 @@ fleet-unaware-ephemeral-clean: ## Force-remove a leaked fleet-unaware stack (pro
 # --- Code quality ----------------------------------------------------------
 
 .PHONY: hooks
-hooks: ## Run all configured commit hooks against all files
+hooks: | $(GIT_HOOKS) ## Run all configured commit hooks against all files
 	uv run pre-commit run --all-files
 
 .PHONY: types
-types: ## Type-check the package with mypy (strict; config in pyproject [tool.mypy])
+types: | $(GIT_HOOKS) ## Type-check the package with mypy (strict; config in pyproject [tool.mypy])
 	uv run mypy
 
 .PHONY: lint
@@ -109,11 +124,11 @@ lint: types ## Static analysis: ruff + mypy + import contracts (security scans l
 	uv run lint-imports
 
 .PHONY: audit
-audit: ## Audit dependencies for known vulnerabilities (pip-audit)
+audit: | $(GIT_HOOKS) ## Audit dependencies for known vulnerabilities (pip-audit)
 	uv run pip-audit
 
 .PHONY: sast
-sast: ## Static security scan of src/ (bandit, medium+ severity)
+sast: | $(GIT_HOOKS) ## Static security scan of src/ (bandit, medium+ severity)
 	uv run bandit -r src/ -ll -q
 
 .PHONY: check
@@ -122,7 +137,7 @@ check: hooks lint audit sast test docs ## Local PR gate: hooks+lint+audit+sast+u
 # --- Docs -------------------------------------------------------------------
 
 .PHONY: docs
-docs: ## Build the docs site with Sphinx (strict — warnings fail)
+docs: | $(GIT_HOOKS) ## Build the docs site with Sphinx (strict — warnings fail)
 	uv run --group docs sphinx-build -W --keep-going -q -b dirhtml -d build/doctrees docs site
 
 .PHONY: docs-serve
@@ -132,7 +147,7 @@ docs-serve: ## Serve the docs site locally with live reload
 # --- Gates & artifact ---------------------------------------------------------
 
 .PHONY: dod
-dod: ## Run the Definition-of-Done gate (GO/NO-GO over dod.config)
+dod: | $(GIT_HOOKS) ## Run the Definition-of-Done gate (GO/NO-GO over dod.config)
 	scripts/checks/definition-of-done.sh
 
 .PHONY: build

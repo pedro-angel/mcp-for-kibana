@@ -21,6 +21,9 @@ STACK_DIR=elastic-start-local
 PROJECT=mcp-for-kibana-fleet-unaware
 ENVFILE="$STACK_DIR/.env.ephemeral"
 
+# A cloud VM starts with no Docker daemon (scripts/docker-up.sh; a no-op elsewhere).
+scripts/docker-up.sh
+
 # Same guard as fleet_ephemeral.sh: the Docker VM can't hold a 2nd Elastic stack.
 if [ -n "$(docker compose -p mcp-for-kibana-stack ps -q 2>/dev/null)" ]; then
   echo "FAIL: the dev stack (mcp-for-kibana-stack) is running — the Docker VM can't" >&2

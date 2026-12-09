@@ -28,6 +28,15 @@ make test-e2e-local                            # live model: LM Studio (small lo
 KIBANA_MCP_DOD_CYCLE_STACK=1 make dod          # full Definition-of-Done → VERDICT: GO
 ```
 
+**In a Claude Project thread the `SessionStart` hook does not run**, so the
+session starts with no `.venv`, no git hooks and no Docker daemon. Nothing
+needs it: `uv run` builds `.venv` on first use, the first `make` target that
+runs a tool (`test`, `types`, `lint`, `hooks`, `audit`, `sast`, `docs`, `dod`)
+installs the git hooks, and `scripts/stack.sh up`, the ephemeral tiers and the
+image build start `dockerd` (`scripts/docker-up.sh`). Run one of those targets,
+or `make setup`, before your first commit, or the commit-msg hook is not there
+to check it.
+
 Live-model tests run on demand, outside `make dod` (D61, superseding D42):
 `e2e_green` is `n/a` in every config. **Run `make test-e2e` when a change
 touches tool names, descriptions or schemas** — headless Claude Code (`claude
