@@ -83,8 +83,8 @@ most. If nothing survives verification, say so plainly: an empty review is a val
   pinned to a full commit SHA. New dependencies are justified and bounded.
 - **Workflows.** A change to `.github/workflows/` keeps required check names stable (the `main`
   ruleset requires them by name: `pre-commit`, `python`, `unit` (the fan-in over the Python
-  matrix), `image`, `dod-live`), keeps every run on `main` from being cancelled by the next merge, and gives jobs
-  the narrowest `permissions`.
+  matrix), `image`, `dod-live`), keeps every run on `main` from being cancelled by the next
+  merge, and gives jobs the narrowest `permissions`.
 
 ## Skip
 

@@ -37,13 +37,10 @@ fi
 #
 # dockerd's managed containerd has its own pidfile, carried the same way. A reused PID
 # behind it makes dockerd fail "failed to start containerd: ... process with PID N is
-# still running" (seen on a resumed session). Stale under the same condition, plus no
-# containerd running either.
+# still running" (seen on a resumed session). Stale under the same condition: that
+# containerd is dockerd's child, so with no dockerd it is not running either.
 if ! pgrep -x dockerd >/dev/null 2>&1; then
-  rm -f /var/run/docker.pid
-  if ! pgrep -x containerd >/dev/null 2>&1; then
-    rm -f /var/run/docker/containerd/containerd.pid
-  fi
+  rm -f /var/run/docker.pid /var/run/docker/containerd/containerd.pid
 fi
 
 log=/var/log/mcp-for-kibana-dockerd.log
