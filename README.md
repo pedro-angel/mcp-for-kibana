@@ -275,8 +275,8 @@ the suites load `elastic-start-local/.env.seed` + `.env.local` in-process; the
 Makefile is a thin facade.)
 
 The docs site is a CI gate too: `uv sync --group docs` once, then
-`uv run mkdocs build --strict` must pass with zero warnings
-(`uv run mkdocs serve` to preview locally).
+`make docs` (a strict Sphinx build) must pass with zero warnings
+(`make docs-serve` to preview locally).
 
 Before claiming a change "done" — and always before a release — run the
 Definition-of-Done gate, which certifies completion from `dod.config`

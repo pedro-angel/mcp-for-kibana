@@ -126,7 +126,7 @@ run it before claiming a change is done.
 
 ## Documentation
 
-Docs are first-class. Pages live in `docs/` (MkDocs Material); `docs/tools.md`
+Docs are first-class. Pages live in `docs/` (Markdown, built by Sphinx with the Furo theme and MyST); `docs/tools.md`
 is the tool reference and must match the registered tool set (a drift-guard test
 enforces this). Build locally with:
 
