@@ -2252,6 +2252,17 @@ this ledger stands without them.
   (ignore, first-in-wins) is a backstop for composition, not a sharing
   mechanism. Surfaced by owner review of this corpus — the toolbox is only
   a safe regeneration unit because contracts cannot overlap.
+
+- **D66 (2026-12-09, owner)** — The docs site is built by Sphinx with the
+  Furo theme, the same stack as kibana-py, replacing Material for MkDocs.
+  Material for MkDocs reaches end of life on 2027-05-05 (its own build
+  warning, seen in every `make docs`). Its successor, Zensical, reads
+  `mkdocs.yml` but was at 0.1.6, pre-1.0, on 2026-12-09. The pages stay
+  Markdown under `docs/`, read by MyST, because the server serves
+  `user-guide.md` and `tools.md` verbatim as docs:// resources. The
+  navigation is the hidden toctrees in `index.md`, and `docs/_ext/llms_txt.py`
+  writes `llms.txt` and `llms-full.txt` from those toctrees. `make docs`,
+  `docs_strict` and Read the Docs all run the same `sphinx-build -W`.
 ## Superseded
 
 - ~~D51's refusal of every `uninstall_package` under Fleet space awareness,

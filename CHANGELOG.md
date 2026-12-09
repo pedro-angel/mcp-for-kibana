@@ -31,6 +31,18 @@ version section.
 
 ### Changed
 
+- **The docs site is built by Sphinx with the Furo theme (D66), the same
+  stack as kibana-py.** Material for MkDocs, used until now, reaches end of
+  life on 2027-05-05. The pages stay Markdown under `docs/`, read by MyST, and
+  Mermaid diagrams still render. The navigation moves from `mkdocs.yml` to
+  hidden toctrees in `docs/index.md`. `llms.txt` and `llms-full.txt` are still
+  written at build time, now by a Sphinx extension in `docs/_ext/`. `make
+  docs`, the DoD gate's `docs_strict` and Read the Docs all run the same
+  strict `sphinx-build -W`, and `make docs-serve` uses `sphinx-autobuild`.
+  One link anchor in `docs/tools.md` changed to match MyST's heading slugs.
+  The shared git-controls hooks move from v1.6.1 to v1.6.2, whose
+  `vocabulary-conformance` counts `docs/conf.py` as a docs build config.
+
 - **Supported Kibana moves to 9.5.7 and 9.4.10, and kibana-py to 0.7.1.**
   kibana-py 0.6.3 moved `kibana.SUPPORTED_VERSIONS` to those patches, and
   the CI matrix reads its set from there. The stack pins in

@@ -108,3 +108,49 @@ uv run mcp-for-kibana
 Runs stdio by default — one process per user, talking to Kibana as that
 user's own API key. See [Configuration](configuration.md) for every
 setting.
+
+```{toctree}
+:hidden:
+:caption: Guide
+
+Getting started <user-guide>
+Tool reference <tools>
+Configuration <configuration>
+Deployment <deployment>
+Architecture <architecture>
+```
+
+```{toctree}
+:hidden:
+:caption: Specification
+
+Brief <spec/brief>
+Design doctrine <spec/design>
+Decisions ledger <spec/decisions>
+Regeneration brief <spec/regeneration>
+```
+
+```{toctree}
+:hidden:
+:caption: Toolbox contracts
+
+dashboards <spec/toolboxes/dashboards>
+data-management <spec/toolboxes/data-management>
+alerting <spec/toolboxes/alerting>
+cases <spec/toolboxes/cases>
+security-detections <spec/toolboxes/security-detections>
+fleet <spec/toolboxes/fleet>
+streams <spec/toolboxes/streams>
+observability <spec/toolboxes/observability>
+platform-admin <spec/toolboxes/platform-admin>
+platform-health <spec/toolboxes/platform-health>
+```
+
+```{toctree}
+:hidden:
+:caption: Project
+
+Testing & E2E <e2e-setup>
+Server usability <server-usability>
+Roadmap <roadmap>
+```

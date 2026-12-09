@@ -249,7 +249,7 @@ if req ruff_clean;       then run ruff_clean       uv run ruff check; fi
 if req types_clean;      then run types_clean      uv run mypy; fi
 if req import_contracts; then run import_contracts uv run lint-imports; fi
 if req hygiene_hooks;    then run hygiene_hooks    uv run pre-commit run --all-files; fi
-if req docs_strict;      then run docs_strict      uv run --group docs mkdocs build --strict; fi
+if req docs_strict;      then run docs_strict      uv run --group docs sphinx-build -W --keep-going -q -b html docs site; fi
 if req audit_clean;      then run audit_clean      uv run pip-audit; fi
 if req sast_clean;       then run sast_clean       uv run bandit -r src/ -ll -q; fi
 # The checker and its manifest are consumed as a pinned pre-commit hook, not

@@ -122,12 +122,12 @@ check: hooks lint audit sast test docs ## Local PR gate: hooks+lint+audit+sast+u
 # --- Docs -------------------------------------------------------------------
 
 .PHONY: docs
-docs: ## Build the docs site (strict — warnings fail)
-	uv run --group docs mkdocs build --strict
+docs: ## Build the docs site with Sphinx (strict — warnings fail)
+	uv run --group docs sphinx-build -W --keep-going -q -b html docs site
 
 .PHONY: docs-serve
 docs-serve: ## Serve the docs site locally with live reload
-	uv run --group docs mkdocs serve
+	uv run --group docs sphinx-autobuild docs site
 
 # --- Gates & artifact ---------------------------------------------------------
 

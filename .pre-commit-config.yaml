@@ -28,15 +28,6 @@ repos:
       - id: check-added-large-files
         args: [--maxkb=1024]
       - id: check-yaml
-        exclude: ^mkdocs\.yml$
-      # mkdocs.yml uses a Material-for-MkDocs-documented custom YAML tag
-      # (!!python/name:... for the Mermaid superfences format callable) that
-      # PyYAML's safe_load can't construct; --unsafe still catches syntax
-      # errors (e.g. duplicate keys), just not that tag.
-      - id: check-yaml
-        name: "check-yaml (mkdocs.yml, --unsafe: custom python/name tag)"
-        files: ^mkdocs\.yml$
-        args: [--unsafe]
       - id: detect-private-key
       # Team repo with a PR workflow? Uncomment to block direct commits to main:
       # - id: no-commit-to-branch
@@ -55,7 +46,7 @@ repos:
   # bump with provenance instead of vendored copies drifting silently.
   # (check-commit-trailer runs at commit-msg.)
   - repo: https://github.com/pedro-angel/git-controls-starter
-    rev: v1.6.1
+    rev: v1.6.2
     hooks:
       - id: check-no-tracked-secrets
       - id: check-one-pin-per-action

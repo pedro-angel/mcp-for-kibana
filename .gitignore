@@ -25,7 +25,7 @@ Thumbs.db
 node_modules/
 dist/
 build/
-# mkdocs build --strict output (mkdocs.yml)
+# `make docs` output (Sphinx, docs/conf.py)
 site/
 
 # --- Python bytecode and caches ---
