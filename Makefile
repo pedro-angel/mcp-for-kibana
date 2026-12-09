@@ -19,9 +19,11 @@
 # commit-msg hook file, so a thread's first commit is checked like any other. Not in
 # GitHub Actions, where the workflows run the hooks themselves and a checkout never
 # commits. One command string for both entry points, and no `$(MAKE) setup`, because the
-# vocabulary hook refuses recursive make.
+# vocabulary hook refuses recursive make. Also skipped outside a git checkout (a ZIP or
+# `git archive` export) and when `core.hooksPath` is set, where `pre-commit install`
+# refuses: there the hooks are the developer's to manage, and no tool target may fail on it.
 HOOKS_INSTALL = uv run pre-commit install --hook-type pre-commit --hook-type commit-msg
-GIT_HOOKS := $(if $(GITHUB_ACTIONS),,$(shell git rev-parse --git-path hooks 2>/dev/null)/commit-msg)
+GIT_HOOKS := $(if $(GITHUB_ACTIONS)$(shell git config --get core.hooksPath 2>/dev/null),,$(addsuffix /commit-msg,$(shell git rev-parse --git-path hooks 2>/dev/null)))
 
 .PHONY: setup
 setup: ## Install dev env: uv sync + git hooks (re-run after uv sync replaces .venv)

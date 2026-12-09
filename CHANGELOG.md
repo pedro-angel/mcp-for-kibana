@@ -18,7 +18,8 @@ version section.
   now starts `dockerd` in a cloud VM whenever `scripts/stack.sh up`, an
   ephemeral tier or the image build needs it (a no-op on a laptop or a GitHub
   runner), and the first `make` target that runs a tool installs the git
-  hooks (`.venv` already came from `uv run`). The hook calls the same script,
+  hooks (`.venv` already came from `uv run`; skipped when `core.hooksPath` is
+  set or the tree is not a git checkout, where `pre-commit install` refuses). The hook calls the same script,
   so the start logic lives once.
 - **A `unit` check that passes only when every supported Python passed.** The
   new fan-in job in `checks.yml` gives the `main` ruleset one stable name to
