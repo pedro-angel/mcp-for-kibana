@@ -19,6 +19,14 @@ version section.
   3.15 compiled it from source. `pip-api` moves from 0.0.34 to 0.0.35: 0.0.34's
   vendored pyparsing imports `sre_constants`, which 3.15 removed, so
   `make audit` (pip-audit) could not start on 3.15.
+- **Every PR gets an independent review before it merges.** `REVIEW.md`
+  holds the review rules for this codebase, with three severities: 🔴
+  blocking, 🟡 nit and 🟣 pre-existing. `.claude/agents/pr-reviewer.md` is
+  a read-only reviewer subagent that takes only the PR number and judges
+  the PR by `main`'s rules, so a PR cannot change the rules it is judged
+  by. The new "Merging a PR" section in `AGENTS.md` makes "no 🔴 findings"
+  a merge condition, next to green CI and a DoD GO. This is the same setup
+  kibana-py uses.
 
 ### Changed
 

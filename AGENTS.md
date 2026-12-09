@@ -146,3 +146,25 @@ with `scripts/stack.sh up && scripts/stack.sh seed` before the next live tier.
   through a `Client` in a live test (`tests/contract/test_secret_canaries.py`).
 - `.env.local` and `~/.lmstudio/mcp.json` are user-owned: never written by
   tooling or agents.
+
+## Merging a PR
+
+A PR merges only when all of these hold:
+
+1. CI is green on its head and it has no merge conflict.
+2. `KIBANA_MCP_DOD_CYCLE_STACK=1 make dod` returns `VERDICT: GO` at the head's tree, and the
+   PR carries a comment with each criterion's result and anything unusual (a rerun and why).
+3. **The independent review has no 🔴 findings.** Run the read-only reviewer as `main`
+   defines it, never as the PR branch does: start a fresh subagent whose instructions are
+   `git show origin/main:.claude/agents/pr-reviewer.md` (or use any reviewer following
+   [REVIEW.md](REVIEW.md) from `main`), and give it only the PR number, never the author's
+   reasoning. Fix every 🔴; fix or answer each 🟡; send each 🟣 to the backlog. Put the
+   findings and what you did about them in the verdict comment. Review again if later
+   commits change more than the findings asked for.
+   - A PR that changes the review rules (`REVIEW.md`, this section, or
+     `.claude/agents/pr-reviewer.md`) needs the maintainer's explicit approval of that
+     change before it merges.
+
+Merge **one PR at a time** with a merge commit, then wait for `main`'s CI on that merge
+commit before merging the next. Never rewrite history on someone else's branch, never skip or
+disable a test to get green, and never push an empty commit to re-trigger CI.

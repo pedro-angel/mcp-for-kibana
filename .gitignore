@@ -54,9 +54,12 @@ docs/experiments/*/scratch/
 # its SessionStart hook runs scripts/cloud-session-start.sh, which brings a
 # Claude Code cloud session up to a working Docker daemon and dev environment
 # (and exits at once everywhere else).
+# A second: .claude/agents/ holds the pre-merge reviewer subagent that
+# AGENTS.md's "Merging a PR" runs from main.
 .superpowers/
 .claude/*
 !.claude/settings.json
+!.claude/agents/
 
 # --- Local-model study: the runner's single-instance lock (scripts/experiment/local_run.py) ---
 scripts/experiment/runs/local/.lock
