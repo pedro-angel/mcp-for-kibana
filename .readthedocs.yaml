@@ -5,7 +5,8 @@
 # the repo's own uv invocation keeps ONE source for what the docs need: the same
 # strict `sphinx-build -W` that `make docs` and CI run, so the hosted site cannot
 # drift from the gate. -W replaces sphinx.fail_on_warning, which build.commands
-# ignores.
+# ignores. dirhtml keeps the /page/ URLs the MkDocs site published, which the
+# README links to; -d keeps the doctree cache out of the published output.
 version: 2
 
 build:
@@ -14,4 +15,4 @@ build:
     python: "3.12"
   commands:
     - pip install uv
-    - uv run --group docs sphinx-build -W --keep-going -b html docs $READTHEDOCS_OUTPUT/html
+    - uv run --group docs sphinx-build -W --keep-going -b dirhtml -d build/doctrees docs $READTHEDOCS_OUTPUT/html

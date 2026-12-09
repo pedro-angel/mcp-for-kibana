@@ -36,9 +36,13 @@ version section.
   life on 2027-05-05. The pages stay Markdown under `docs/`, read by MyST, and
   Mermaid diagrams still render. The navigation moves from `mkdocs.yml` to
   hidden toctrees in `docs/index.md`. `llms.txt` and `llms-full.txt` are still
-  written at build time, now by a Sphinx extension in `docs/_ext/`. `make
-  docs`, the DoD gate's `docs_strict` and Read the Docs all run the same
-  strict `sphinx-build -W`, and `make docs-serve` uses `sphinx-autobuild`.
+  written at build time, now by a Sphinx extension in `docs/_ext/`; their
+  links are now relative, so they resolve under Read the Docs' `/en/latest/`
+  prefix, and the build fails if the extension finds no pages. `make docs`,
+  the DoD gate's `docs_strict` and Read the Docs all run the same strict
+  `sphinx-build -W -b dirhtml`, which keeps the site's `/page/` URLs, so the
+  README's links into the docs still resolve. `make docs-serve` uses
+  `sphinx-autobuild`.
   One link anchor in `docs/tools.md` changed to match MyST's heading slugs.
   The shared git-controls hooks move from v1.6.1 to v1.6.2, whose
   `vocabulary-conformance` counts `docs/conf.py` as a docs build config.

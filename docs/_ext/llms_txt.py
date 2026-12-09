@@ -1,20 +1,21 @@
 """Sphinx extension: emit llms.txt and llms-full.txt from the docs' navigation.
 
 The navigation is the hidden toctrees at the end of index.md, read from the
-built doctree, so the page list has one source. Links are site-root-relative
-(no scheme or host), so they resolve under whatever domain hosts the site.
+built doctree, so the page list has one source. Links are relative to
+llms.txt itself, which sits at the site root, so they resolve under any host
+and any path prefix (Read the Docs serves the site under /en/latest/).
 llms-full.txt is each page's raw Markdown source, verbatim, rather than a
 round trip through rendered HTML. No dependency beyond Sphinx itself.
 """
 
 from __future__ import annotations
 
-import logging
 from pathlib import Path
 from typing import Any
 
 from sphinx import addnodes
 from sphinx.application import Sphinx
+from sphinx.util import logging
 
 log = logging.getLogger(__name__)
 
@@ -39,7 +40,8 @@ _ONE_LINERS: dict[str, str] = {
 
 
 def _url(docname: str) -> str:
-    return "/" if docname == "index" else f"/{docname}.html"
+    # dirhtml: every page is <docname>/index.html, served as <docname>/.
+    return "./" if docname == "index" else f"{docname}/"
 
 
 def _build_finished(app: Sphinx, exception: Exception | None) -> None:
@@ -56,6 +58,8 @@ def _build_finished(app: Sphinx, exception: Exception | None) -> None:
     for caption, entries in sections:
         bullets: list[str] = []
         for explicit_title, docname in entries:
+            if docname not in env.titles:  # "self" or an external URL: no page source
+                continue
             title = explicit_title or env.titles[docname].astext()
             one_liner = _ONE_LINERS.get(docname, "")
             suffix = f": {one_liner}" if one_liner else ""
@@ -66,6 +70,11 @@ def _build_finished(app: Sphinx, exception: Exception | None) -> None:
             full_parts.append(f"<!-- source: {rel} -->\n\n{text}\n")
         index_sections.append(f"## {caption}\n\n" + "\n".join(bullets))
 
+    if len(full_parts) < 2:
+        # Fails a -W build: an llms.txt with only the home page means the
+        # toctrees in index.md were not found.
+        log.warning("llms_txt: found no pages in the toctrees of %s", root)
+        return
     outdir = Path(app.outdir)
     llms_txt = f"# {_SITE_TITLE}\n\n> {_SITE_BLURB}\n\n" + "\n\n".join(index_sections) + "\n"
     (outdir / "llms.txt").write_text(llms_txt, encoding="utf-8")

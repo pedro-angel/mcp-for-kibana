@@ -109,6 +109,9 @@ Runs stdio by default — one process per user, talking to Kibana as that
 user's own API key. See [Configuration](configuration.md) for every
 setting.
 
+<!-- Site navigation for the Sphinx build (docs/conf.py): these toctrees are
+hidden on the rendered site and order its sidebar. -->
+
 ```{toctree}
 :hidden:
 :caption: Guide

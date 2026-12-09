@@ -7,6 +7,7 @@ the server also serves some of them verbatim as docs:// resources
 hidden toctrees at the end of index.md.
 
 Build: `make docs` (strict: any warning fails), preview: `make docs-serve`.
+The dirhtml builder keeps the /page/ URLs the earlier MkDocs site published.
 """
 
 from __future__ import annotations

@@ -123,7 +123,7 @@ check: hooks lint audit sast test docs ## Local PR gate: hooks+lint+audit+sast+u
 
 .PHONY: docs
 docs: ## Build the docs site with Sphinx (strict — warnings fail)
-	uv run --group docs sphinx-build -W --keep-going -q -b html docs site
+	uv run --group docs sphinx-build -W --keep-going -q -b dirhtml -d build/doctrees docs site
 
 .PHONY: docs-serve
 docs-serve: ## Serve the docs site locally with live reload
