@@ -289,7 +289,7 @@ make dod         # GO/NO-GO over all declared criteria (definition-of-done.sh)
 Every tier needing infrastructure is excluded from the default selection
 (`addopts` in `pyproject.toml`), so a bare `pytest` never silently depends on a
 stack. CI splits accordingly: `checks.yml` runs the content gates (lint, types,
-audit, SAST, unit across Python 3.12–3.14, docs, image build+smoke), and
+audit, SAST, unit across Python 3.12–3.15, docs, image build+smoke), and
 `integration.yml` provisions real stacks for the live tiers and certifies them
 through *this same gate script* with per-tier configs in `.github/dod/` — so CI
 verdicts and `make dod` cannot drift.

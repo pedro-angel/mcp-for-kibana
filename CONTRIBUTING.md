@@ -25,7 +25,7 @@ participating, you are expected to uphold these standards.
 
 ## Prerequisites
 
-- **Python 3.12+** (the true floor; CI runs 3.12–3.14)
+- **Python 3.12+** (the true floor; CI runs 3.12–3.15)
 - **[uv](https://docs.astral.sh/uv/)** for dependency and environment management
 - **Docker** (with Compose) to run the local Elastic stack for contract/e2e tests
 - **git**
