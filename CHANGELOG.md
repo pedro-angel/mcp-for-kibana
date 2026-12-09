@@ -12,6 +12,21 @@ version section.
 
 ### Added
 
+- **Claude Project threads can work on the repository without the
+  SessionStart hook.** Project threads skip `.claude/settings.json` hooks, so
+  they start with no Docker daemon and no git hooks. `scripts/docker-up.sh`
+  now starts `dockerd` in a cloud VM whenever `scripts/stack.sh up`, an
+  ephemeral tier or the image build needs it (a no-op on a laptop or a GitHub
+  runner), and the first `make` target that runs a tool installs the git
+  hooks (`.venv` already came from `uv run`; skipped when `core.hooksPath` is
+  set or the tree is not a git checkout, where `pre-commit install` refuses).
+  The SessionStart hook calls the same script; `scripts/cloud-setup.sh` keeps
+  its own copy because the environment bootstrap fetches it before the
+  repository exists. `tests/unit/test_project_thread_plumbing.py` covers both.
+- **A `unit` check that passes only when every supported Python passed.** The
+  new fan-in job in `checks.yml` gives the `main` ruleset one stable name to
+  require instead of `unit (3.12)` to `unit (3.15)`, so adding or dropping a
+  Python version no longer needs a ruleset edit.
 - **Python 3.15 is supported and tested.** The `unit` job runs on 3.12, 3.13,
   3.14 and 3.15, and the package lists the 3.15 classifier. The Docker image
   already runs on `python:3.15-slim`. `grpcio` moves from 1.82.1 to 1.86.0;

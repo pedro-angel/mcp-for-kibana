@@ -17,6 +17,9 @@ STACK_DIR=elastic-start-local
 PROJECT=mcp-for-kibana-ephemeral
 ENVFILE="$STACK_DIR/.env.ephemeral"
 
+# A cloud VM starts with no Docker daemon (scripts/docker-up.sh; a no-op elsewhere).
+scripts/docker-up.sh
+
 # The .env.ephemeral.example pin, or an ES_LOCAL_VERSION from the environment
 # (CI runs this tier on every supported line; scripts/stack-version.sh).
 . scripts/stack-version.sh

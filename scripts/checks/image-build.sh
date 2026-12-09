@@ -12,6 +12,10 @@
 # absent and the build is the plain one.
 set -eu
 TAG="${1:?usage: image-build.sh <tag>}"
+
+# A cloud VM starts with no Docker daemon (scripts/docker-up.sh; a no-op elsewhere).
+"$(dirname "$0")/../docker-up.sh"
+
 PROXY_CA="${KIBANA_MCP_PROXY_CA:-/root/.ccr/ca-bundle.crt}"
 
 if [ -f "$PROXY_CA" ]; then

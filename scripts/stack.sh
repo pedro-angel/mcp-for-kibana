@@ -44,6 +44,8 @@ stack_url() {
 
 case "${1:?$USAGE}" in
   up)
+    # A cloud VM starts with no Docker daemon (scripts/docker-up.sh; a no-op elsewhere).
+    scripts/docker-up.sh
     # Regenerate stack config from the single source (lossless: constants).
     # Either supported Kibana line from one script: an ES_LOCAL_VERSION already in
     # the environment (the CI contract matrix sets it) replaces the .env.example
