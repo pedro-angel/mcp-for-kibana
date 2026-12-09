@@ -1,6 +1,6 @@
 ---
 name: pr-reviewer
-description: Independent reviewer for mcp-for-kibana pull requests. Use before merging any PR, giving it only the PR number or branch, never the author's reasoning. Returns verified findings marked 🔴 / 🟡 / 🟣. It has no edit tools; it keeps Bash for read-only git and test commands and must never write to the repository, push, comment or merge.
+description: Independent reviewer for mcp-for-kibana pull requests. Use before merging any PR, giving it only the PR number or branch, never the author's reasoning. Returns verified findings marked 🔴 / 🟡 / 🟣. Read-only by instruction: started as this registered agent type it also has no edit tools; started from these instructions in a generic subagent, the spawner should withhold edit tools. It keeps Bash for read-only git and test commands and must never write to the repository, push, comment or merge.
 tools: Read, Grep, Glob, Bash
 disallowedTools: Edit, Write, NotebookEdit
 model: inherit
@@ -40,9 +40,15 @@ You get a PR number or a branch name. Nothing else is needed.
    whose behaviour changed. A diff alone hides most bugs. For a toolbox change, also read its
    contract under `docs/spec/toolboxes/` from the base.
 5. For each candidate finding, try to prove it: trace a concrete input or caller to the wrong
-   result, or run a targeted check against the head. From the export, run
-   `PYTHONPATH=<scratch>/src <repo>/.venv/bin/python -c ...` or
-   `PYTHONPATH=<scratch>/src <repo>/.venv/bin/pytest <one test> -q -p no:cacheprovider`
+   result. **Run the head's code only when it is trusted**: the PR's head repository
+   (`.head.repo.full_name`) is `pedro-angel/mcp-for-kibana` itself, so only someone with write
+   access could have pushed it. A head from a fork is never executed: no `pytest`, no
+   `python`, no `make`, no hook. Its `conftest.py`, pytest plugins or a module that shadows a
+   standard one would run in your session, with your credentials and network. Review a fork
+   by reading only, and say in the report that nothing was run. For a trusted head, run checks
+   from the export with the GitHub credentials removed from the environment:
+   `env -u GITHUB_TOKEN -u GH_TOKEN PYTHONSAFEPATH=1 PYTHONPATH=<scratch>/src <repo>/.venv/bin/python -c ...`
+   or `env -u GITHUB_TOKEN -u GH_TOKEN PYTHONPATH=<scratch>/src <repo>/.venv/bin/pytest <one test> -q -p no:cacheprovider`,
    with `<scratch>` as the working directory (the export has no `.venv` of its own). Drop
    what you cannot substantiate. Do not re-report what CI or `make dod` already prove.
 6. Never modify the working tree, branches, the PR or GitHub: no edits, checkouts, commits,

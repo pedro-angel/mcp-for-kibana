@@ -7,7 +7,9 @@ under `docs/spec/`; read `AGENTS.md` first. Reviewers read both files from the p
 base branch, never from the pull request itself, so a change cannot alter the rules it is judged
 by.
 
-@AGENTS.md
+A reviewer runs a pull request's code only when its head is in this repository. A head from a
+fork is reviewed by reading alone: its tests and hooks would run with the reviewer's
+credentials, which CI never hands to fork code.
 
 ## What a review is for
 
@@ -66,11 +68,14 @@ most. If nothing survives verification, say so plainly: an empty review is a val
   contradicts a decision in `docs/spec/decisions.md` supersedes it explicitly with a new entry,
   never silently. Figures in the docs come from the registry or committed run records, and
   every cited test exists (D57).
-- **Versions have one source.** The supported Kibana versions are the `ES_LOCAL_VERSION` pins in
-  `elastic-start-local/.env.example` and `.env.ephemeral.example` and the CI matrix (D30, D53);
-  supported Python versions are `requires-python`, the classifiers and the `checks.yml` unit
-  matrix. A change to one without the others is 🔴, and so is dropping a version without telling
-  the maintainer to remove its required check from the `main` ruleset.
+- **Versions have one source.** The supported Kibana set is kibana-py's
+  `kibana.SUPPORTED_VERSIONS` (D30): the CI matrix is read from it, and the `ES_LOCAL_VERSION`
+  pins in `elastic-start-local/.env.example` and `.env.ephemeral.example` follow its newest
+  version (`tests/unit/test_stack_pin.py`). A hand-edited CI matrix, or a pin that does not
+  follow, is 🔴. Supported Python versions are `requires-python`, the classifiers and the
+  `checks.yml` unit matrix; a change to one without the others is 🔴, and so is dropping a
+  Python version without telling the maintainer to remove its `unit (<version>)` required
+  check from the `main` ruleset.
 - **Changelog.** A change outside `scripts/experiment/runs/`, `.claude/plans/` and
   `CHANGELOG.md` has a new entry under `## [Unreleased]` (D54). A missing one is 🔴.
 - **Additive is default-off.** A new capability ships behind a flag or setting that keeps the

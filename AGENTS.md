@@ -157,8 +157,8 @@ A PR merges only when all of these hold:
 3. **The independent review has no 🔴 findings.** Run the read-only reviewer as `main`
    defines it, never as the PR branch does: start a fresh subagent whose instructions are
    `git show origin/main:.claude/agents/pr-reviewer.md` (or use any reviewer following
-   [REVIEW.md](REVIEW.md) from `main`), and give it only the PR number, never the author's
-   reasoning. Fix every 🔴; fix or answer each 🟡; send each 🟣 to the backlog. Put the
+   [REVIEW.md](REVIEW.md) from `main`), withhold its edit tools where the spawner can, and
+   give it only the PR number, never the author's reasoning. Fix every 🔴; fix or answer each 🟡; send each 🟣 to the backlog. Put the
    findings and what you did about them in the verdict comment. Review again if later
    commits change more than the findings asked for.
    - A PR that changes the review rules (`REVIEW.md`, this section, or
