@@ -14,8 +14,8 @@ composable toolboxes over a hexagonal core, powered by
 > 9.4's new public Dashboards API and Visualizations API, both marked
 > `x-state: Technical Preview` by Elastic — their request/response shapes may
 > still change in a later Kibana release without notice, and they carry no
-> support SLA. This server supports **Kibana 9.4 and 9.5**; earlier versions
-> don't expose these APIs publicly at all.
+> support SLA. This server supports **Kibana 9.5 and 9.6**; 9.4 is no longer
+> tested, and versions before 9.4 don't expose these APIs publicly at all.
 
 ## Licensing and scope
 
