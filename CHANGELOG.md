@@ -79,6 +79,14 @@ version section.
   floor is `kibana-py>=0.8.0`. The five Streams significant-events methods
   that 0.8.0 refuses on 9.6 are not ones the gateway calls (D30).
 
+- **kibana-py moves to 0.9.0.** 0.9.0 drops its orjson serializer and the
+  `orjson` extra, so every JSON body goes through the standard-library
+  serializer whether or not orjson is installed (orjson has open advisories
+  with no fixed release). The floor is `kibana-py>=0.9.0`. The supported
+  Kibana set is unchanged (9.6.0 and 9.5.7), the gateway never used
+  `OrjsonSerializer`, and it does not call `streams.upsert()`, the one method
+  whose body 0.9.0 changed (D30).
+
 ### Fixed
 
 - **A request that times out no longer reads as "cannot reach Kibana".**
