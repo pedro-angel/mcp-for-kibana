@@ -79,7 +79,30 @@ version section.
   floor is `kibana-py>=0.8.0`. The five Streams significant-events methods
   that 0.8.0 refuses on 9.6 are not ones the gateway calls (D30).
 
+- **kibana-py moves to 0.9.0.** 0.9.0 drops its orjson serializer and the
+  `orjson` extra, so every JSON body goes through the standard-library
+  serializer whether or not orjson is installed (orjson has open advisories
+  with no fixed release). The floor is `kibana-py>=0.9.0`. The supported
+  Kibana set is unchanged (9.6.0 and 9.5.7), the gateway never used
+  `OrjsonSerializer`, and it does not call `streams.upsert()`, the one method
+  whose body 0.9.0 changed (D30).
+
 ### Fixed
+
+- **The synthetics lifecycle contract test no longer fails in its clean-up
+  on Kibana 9.6.** After a private location or a test-now run is deleted,
+  Kibana keeps writing revisions of the location's agent policy, so the
+  clean-up's policy delete could answer 409 `version_conflict` (4 of 5 runs
+  on kibana-py 0.8.0, 2 of 4 on 0.9.0). The clean-up now retries that
+  conflict, up to ten times a second apart, and treats a policy already gone
+  as deleted (`tests/contract/test_gateway_contract.py`).
+
+- **CI's `pre-commit` job runs again with SHA-pinned actions required.**
+  `pre-commit/action` v3.0.1 calls `actions/cache@v4` by tag, which the
+  repository's "actions must be pinned to a full-length commit SHA" setting
+  refuses, so the job failed before running a hook. The job now runs that
+  action's install and `pre-commit run --all-files` steps itself, without the
+  hook cache.
 
 - **A request that times out no longer reads as "cannot reach Kibana".**
   Kibana may still finish a request the client gave up on: on 9.4.9 a

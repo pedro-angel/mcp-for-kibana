@@ -35,7 +35,7 @@ this ledger stands without them.
 
 - **D30 (2026-10-04)** — The supported Kibana set is kibana-py's, and the
   stack pin is its newest version. `kibana.SUPPORTED_VERSIONS` (kibana-py ≥
-  0.8.0; today 9.6.0 and 9.5.7) is the one declaration: the CI contract job fans
+  0.9.0; today 9.6.0 and 9.5.7) is the one declaration: the CI contract job fans
   out over it — contract tier and e2e replay on every line — and
   `scripts/stack.sh up` takes an `ES_LOCAL_VERSION` override, so one script
   provisions either line. The pin in `.env.example` and `.env.ephemeral.example`
@@ -73,6 +73,10 @@ this ledger stands without them.
   significant-events methods on 9.6, none of which a gateway method calls.
   Evidence: `make dod` on a fresh, seeded 9.6.0 stack and the CI matrix on
   both pins (the pull request that moved them records the verdicts).
+  **Floor raised 2026-12-11 to kibana-py 0.9.0**, which removes its orjson
+  serializer and keeps the same set; no gateway change. Evidence: `make dod`
+  on a fresh, seeded 9.6.0 stack and the CI matrix on both pins (the pull
+  request records the verdicts).
 - **D34 (2026-10-12)** — A per-tool allow list, `KIBANA_MCP_TOOLS` (owner
   spec), is the third selection axis beside toolbox and tier. Semantics:
   **published = listed ∩ tier**, nothing else. **The list alone decides**:
