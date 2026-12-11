@@ -89,6 +89,14 @@ version section.
 
 ### Fixed
 
+- **The synthetics lifecycle contract test no longer fails in its clean-up
+  on Kibana 9.6.** After a private location or a test-now run is deleted,
+  Kibana keeps writing revisions of the location's agent policy, so the
+  clean-up's policy delete could answer 409 `version_conflict` (4 of 5 runs
+  on kibana-py 0.8.0, 2 of 4 on 0.9.0). The clean-up now retries that
+  conflict, up to ten times a second apart, and treats a policy already gone
+  as deleted (`tests/contract/test_gateway_contract.py`).
+
 - **CI's `pre-commit` job runs again with SHA-pinned actions required.**
   `pre-commit/action` v3.0.1 calls `actions/cache@v4` by tag, which the
   repository's "actions must be pinned to a full-length commit SHA" setting

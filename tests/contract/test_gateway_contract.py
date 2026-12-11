@@ -6,6 +6,7 @@ import asyncio
 import contextlib
 import json
 import os
+import time
 import uuid
 
 import kibana
@@ -2640,7 +2641,25 @@ def _synthetics_cleanup(gateway, *policy_ids):
                 raw.synthetics.delete_private_location(id=loc["id"])
     for policy_id in policy_ids:
         if policy_id is not None:
+            _delete_agent_policy_after_synthetics(gateway, policy_id)
+
+
+def _delete_agent_policy_after_synthetics(gateway, policy_id, attempts=10, pause=1.0):
+    # After a private location or a test-now run is deleted, Kibana 9.6 keeps
+    # writing revisions of its agent policy in the background, so the policy
+    # delete's delete_by_query on .fleet-policies can answer 409
+    # version_conflict. Retry that conflict only; a policy already gone counts
+    # as deleted.
+    for attempt in range(attempts):
+        try:
             gateway.delete_agent_policy(policy_id, force=True)
+            return
+        except KibanaNotFound:
+            return
+        except KibanaRejected as e:
+            if "version_conflict" not in e.detail or attempt == attempts - 1:
+                raise
+            time.sleep(pause)
 
 
 async def test_synthetic_params_lifecycle_live(gateway):
