@@ -89,6 +89,13 @@ version section.
 
 ### Fixed
 
+- **CI's `pre-commit` job runs again with SHA-pinned actions required.**
+  `pre-commit/action` v3.0.1 calls `actions/cache@v4` by tag, which the
+  repository's "actions must be pinned to a full-length commit SHA" setting
+  refuses, so the job failed before running a hook. The job now runs that
+  action's install and `pre-commit run --all-files` steps itself, without the
+  hook cache.
+
 - **A request that times out no longer reads as "cannot reach Kibana".**
   Kibana may still finish a request the client gave up on: on 9.4.9 a
   `create_agent_policy` with `monitoring_enabled` that upgraded
