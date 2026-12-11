@@ -1415,16 +1415,16 @@ wheels = [
 
 [[package]]
 name = "kibana-py"
-version = "0.7.1"
+version = "0.8.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "elastic-transport" },
     { name = "python-dateutil" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/8b/f7/27c5c8ad8fa6d099d75919803b8244e17f100e1f6352c8f6995415c404b5/kibana_py-0.7.1.tar.gz", hash = "sha256:63219a6ed77f1254597f462fe3b62de94e1675ab83e40da9af7669694d348450", size = 555194, upload-time = "2026-12-08T10:42:21.759Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/c4/bf/fe5b83886d856bfa5656fac3c6b8dab567479985dba5d706957947201721/kibana_py-0.8.0.tar.gz", hash = "sha256:784e94dfec8e784d00e4b50ef7823a8dcc5c3d674281793d62bf3ae404257a3e", size = 558966, upload-time = "2026-12-09T19:18:04.406Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e0/14/f86cb9189e3ea73c81b825fa3bc513fdf489883037d3dab827cf11984ad6/kibana_py-0.7.1-py3-none-any.whl", hash = "sha256:98c537b304347325bbf42eb3d53a65b68b2c7e50813675863e392b7bea7c38d0", size = 608434, upload-time = "2026-12-08T10:42:20.399Z" },
+    { url = "https://files.pythonhosted.org/packages/29/0c/aabf5f3889c36c188243c8c49785d360113a0fad5d3c66564cd66d15e019/kibana_py-0.8.0-py3-none-any.whl", hash = "sha256:bffd609092b2b66f20468bae9d2ea4ff42fee99186f54bca244910fa716e4453", size = 610409, upload-time = "2026-12-09T19:18:02.893Z" },
 ]
 
 [package.optional-dependencies]
@@ -1693,7 +1693,7 @@ docs = [
 [package.metadata]
 requires-dist = [
     { name = "fastmcp", specifier = ">=3.4.7,<5" },
-    { name = "kibana-py", extras = ["async"], specifier = ">=0.7.1" },
+    { name = "kibana-py", extras = ["async"], specifier = ">=0.8.0" },
     { name = "opentelemetry-exporter-otlp-proto-grpc", marker = "extra == 'otel'", specifier = ">=1.30" },
     { name = "opentelemetry-exporter-otlp-proto-http", marker = "extra == 'otel'", specifier = ">=1.30" },
     { name = "opentelemetry-sdk", marker = "extra == 'otel'", specifier = ">=1.44.0" },

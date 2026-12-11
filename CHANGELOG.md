@@ -70,6 +70,15 @@ version section.
   is `kibana-py>=0.7.1`, whose `observability` extra supports OpenTelemetry
   1.46. Nothing the gateway calls changed (D30).
 
+- **Supported Kibana moves to 9.6.0 and 9.5.7, and kibana-py to 0.8.0.**
+  kibana-py 0.8.0 adds the 9.6 line and drops 9.4 from
+  `kibana.SUPPORTED_VERSIONS`, which the CI matrix reads. The stack pins in
+  `elastic-start-local/.env.example` and `.env.ephemeral.example` (and the
+  `scripts/cloud-setup.sh` pre-pull fallback) follow, so the local tiers, the
+  ephemeral tiers and `make dod` run on 9.6.0; 9.4 is no longer tested. The
+  floor is `kibana-py>=0.8.0`. The five Streams significant-events methods
+  that 0.8.0 refuses on 9.6 are not ones the gateway calls (D30).
+
 ### Fixed
 
 - **A request that times out no longer reads as "cannot reach Kibana".**
