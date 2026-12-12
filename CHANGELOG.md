@@ -46,6 +46,12 @@ version section.
 
 ### Changed
 
+- Locked dependencies move to fastmcp 4.2.7 and pydantic-settings 2.16.4
+  (runtime), and OpenTelemetry 1.46.1 (the `otel` extra; `opentelemetry-api`
+  comes through fastmcp) (#61). fastmcp 4.2.7 now resolves other spellings of a resource
+  URI (percent-encoded or with a fragment) before its authorization rules run,
+  and validates background task results against the tool's output schema.
+
 - **The docs site is built by Sphinx with the Furo theme (D66), the same
   stack as kibana-py.** Material for MkDocs, used until now, reaches end of
   life on 2027-05-05. The pages stay Markdown under `docs/`, read by MyST, and
