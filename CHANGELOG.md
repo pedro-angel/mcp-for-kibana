@@ -46,9 +46,9 @@ version section.
 
 ### Changed
 
-- Locked runtime dependencies move to fastmcp 4.2.7, pydantic-settings
-  2.16.4 and OpenTelemetry 1.46.1 (`opentelemetry-sdk` and both OTLP
-  exporters) (#61). fastmcp 4.2.7 now resolves other spellings of a resource
+- Locked dependencies move to fastmcp 4.2.7 and pydantic-settings 2.16.4
+  (runtime), and OpenTelemetry 1.46.1 (the `otel` extra; `opentelemetry-api`
+  comes through fastmcp) (#61). fastmcp 4.2.7 now resolves other spellings of a resource
   URI (percent-encoded or with a fragment) before its authorization rules run,
   and validates background task results against the tool's output schema.
 
