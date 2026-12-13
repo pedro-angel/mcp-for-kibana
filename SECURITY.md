@@ -54,7 +54,9 @@ deployment:
 - **Cap the write tier** (`KIBANA_MCP_TIER=read` where a deployment only needs
   reads) so a compromised or misbehaving model cannot reach destructive tools.
 - **Keep dependencies updated.** Dependabot proposes bumps; `make audit`
-  (pip-audit) and `make sast` (bandit) gate every change.
+  (pip-audit) and `make sast` (bandit) gate every change, and the daily
+  `Dependency audit` workflow runs `make audit` on `main`, so an advisory
+  published after a merge is found within a day.
 - **Review DEBUG-level logs** before enabling them — request metadata may be
   sensitive.
 
