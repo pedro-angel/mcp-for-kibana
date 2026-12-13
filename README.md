@@ -292,7 +292,8 @@ stack. CI splits accordingly: `checks.yml` runs the content gates (lint, types,
 audit, SAST, unit across Python 3.12–3.15, docs, image build+smoke), and
 `integration.yml` provisions real stacks for the live tiers and certifies them
 through *this same gate script* with per-tier configs in `.github/dod/` — so CI
-verdicts and `make dod` cannot drift.
+verdicts and `make dod` cannot drift. `dependency-audit.yml` runs `make audit` on `main`
+every day, because an advisory published after a merge has no PR to gate.
 
 Each verdict names what it certified: the header and the `VERDICT:` line give
 HEAD, the content tree id (uncommitted and untracked files included) and

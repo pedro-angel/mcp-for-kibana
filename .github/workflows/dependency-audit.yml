@@ -30,7 +30,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install uv
         run: curl -LsSf https://astral.sh/uv/install.sh | sh
-      - name: pip-audit on main's lockfile
+      - name: pip-audit on the synced environment
         run: |
           uv sync --group docs   # the same install as the python job in checks.yml
           make audit
