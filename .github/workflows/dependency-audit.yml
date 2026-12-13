@@ -1,0 +1,36 @@
+name: Dependency audit
+
+# Audits main's dependencies every day, because security advisories are published
+# without a commit: a PR gate never sees one that lands after the merge. It runs the
+# same install and the same `make audit` (pip-audit) as the `python` job in
+# checks.yml, so a failure here means `make check` on main fails now too.
+#
+# It is not a required check: it runs on main, not on pull requests. The owner
+# check, a scheduled task at 10:38 Europe/Madrid (08:38 or 09:38 UTC), reads the
+# latest run; a failed run, or a workflow GitHub disabled (a public repository's
+# schedules stop after 60 days without activity), is an open item there. 06:17 UTC
+# leaves time for GitHub's schedule delays before the owner check reads it.
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-audit
+  cancel-in-progress: false
+
+jobs:
+  pip-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install uv
+        run: curl -LsSf https://astral.sh/uv/install.sh | sh
+      - name: pip-audit on main's lockfile
+        run: |
+          uv sync --group docs   # the same install as the python job in checks.yml
+          make audit

@@ -10,6 +10,15 @@ version section.
 
 ## [Unreleased]
 
+### Added
+
+- **A daily dependency audit of `main`.** Advisories are published without a
+  commit, so a PR gate never sees one that lands after the merge. The new
+  `Dependency audit` workflow (`.github/workflows/dependency-audit.yml`) runs
+  every day at 06:17 UTC, before the owner check, and on demand. It runs the
+  same install and `make audit` (pip-audit) as the `python` job in
+  `checks.yml`, which `tests/unit/test_dependency_audit_workflow.py` checks.
+
 ## [0.6.0] - 2026-12-13
 
 ### Added
