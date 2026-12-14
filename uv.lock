@@ -1415,16 +1415,16 @@ wheels = [
 
 [[package]]
 name = "kibana-py"
-version = "0.9.0"
+version = "0.10.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "elastic-transport" },
     { name = "python-dateutil" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/13/60/b3cfa9b5e5cf44bcbeb6bdc8152a3e2c423e87482e36127f3349505ab442/kibana_py-0.9.0.tar.gz", hash = "sha256:ec953b8d4393a9bf780361bf1b04e7e8318039d4ba11d54cf0316c97ea41f58b", size = 557319, upload-time = "2026-12-11T21:40:31.383Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/c3/8d/2597c1722fea7e8e6a8e161061431c78a607e990ec74152f28e7c686411b/kibana_py-0.10.0.tar.gz", hash = "sha256:163c351f5307001aab0e821cff3ce6bda3e904e9faceb0042ed34f4904b218c4", size = 612422, upload-time = "2026-12-14T07:29:52.57Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/ac/00/4efe3ff6a738b8af6ded723029ae97ca38f132239b90615f923e56dbf892/kibana_py-0.9.0-py3-none-any.whl", hash = "sha256:6416aa2e911869d28ad42be3f40bb074ab012a2a9ca061b79eb36fef842156e0", size = 607464, upload-time = "2026-12-11T21:40:29.71Z" },
+    { url = "https://files.pythonhosted.org/packages/34/44/c172abea89d1443f7fe033f649609ec3aa041cae173eb2d0427ca5958869/kibana_py-0.10.0-py3-none-any.whl", hash = "sha256:707a92a18634c87b8d29013bfb25d3126ea72c53f33f3a44b0b589943ee71f20", size = 666241, upload-time = "2026-12-14T07:29:51.092Z" },
 ]
 
 [package.optional-dependencies]

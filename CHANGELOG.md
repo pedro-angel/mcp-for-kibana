@@ -19,6 +19,13 @@ version section.
   same install and `make audit` (pip-audit) as the `python` job in
   `checks.yml`, which `tests/unit/test_dependency_audit_workflow.py` checks.
 
+### Changed
+
+- **kibana-py 0.10.0.** `uv.lock` moves kibana-py from 0.9.0 to 0.10.0, which adds
+  namespaces (45, up from 39) without changing the supported Kibana set (9.6.0 and
+  9.5.7), so the stack pins stay at 9.6.0. The `pyproject.toml` floor stays at
+  0.9.0.
+
 ## [0.6.0] - 2026-12-13
 
 ### Added
