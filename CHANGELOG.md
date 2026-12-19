@@ -29,6 +29,10 @@ version section.
   from 4.2.7 to 4.2.10, which carries upstream security fixes to OpenAPI-generated
   tools this server does not use, and ruff from 0.17.6 to 0.17.7 (from Dependabot
   PR 67).
+- **kibana-py 0.10.1: Kibana 9.5.8.** `uv.lock` moves kibana-py from 0.10.0 to
+  0.10.1, which moves the supported 9.5 pin from 9.5.7 to 9.5.8, so the CI
+  contract matrix now runs 9.6.0 and 9.5.8. The newest supported version is still
+  9.6.0, so the stack pins stay there; the docs and decision D30 name the new set.
 
 ## [0.6.0] - 2026-12-13
 

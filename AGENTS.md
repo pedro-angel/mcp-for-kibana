@@ -61,7 +61,7 @@ Before the seeded-stack criteria (`contract_green`, `e2e_replay_green`,
 requires it) the gate reads the running Kibana's version
 from `/api/status` with the seed key and requires the `ES_LOCAL_VERSION` pin in
 `elastic-start-local/.env.example` (in CI: the matrix's version). A stack left on
-another version — the older line 9.5.7 after `ES_LOCAL_VERSION=9.5.7 make test-contract`,
+another version — the older line 9.5.8 after `ES_LOCAL_VERSION=9.5.8 make test-contract`,
 say — is NO-GO on each of them, naming
 `scripts/stack.sh down && scripts/stack.sh up && scripts/stack.sh seed`; every
 GO line names the version it certified. The ephemeral tiers (`streams_ephemeral`,
