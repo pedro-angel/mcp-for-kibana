@@ -25,6 +25,10 @@ version section.
   namespaces (45, up from 39) without changing the supported Kibana set (9.6.0 and
   9.5.7), so the stack pins stay at 9.6.0. The `pyproject.toml` floor stays at
   0.9.0.
+- **fastmcp 4.2.10 and ruff 0.17.7.** `uv.lock` moves fastmcp (and fastmcp-slim)
+  from 4.2.7 to 4.2.10, which carries upstream security fixes to OpenAPI-generated
+  tools this server does not use, and ruff from 0.17.6 to 0.17.7 (from Dependabot
+  PR 67).
 
 ## [0.6.0] - 2026-12-13
 
