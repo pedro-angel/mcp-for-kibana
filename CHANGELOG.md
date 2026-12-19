@@ -10,6 +10,8 @@ version section.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-19
+
 ### Added
 
 - **A daily dependency audit of `main`.** Advisories are published without a
@@ -1458,7 +1460,8 @@ version section.
   `lms unload <identifier>`. It fails rather than skips, so the skip-green hole
   guarded in `tests/_stack_env.py` is not reopened here.
 
-[Unreleased]: https://github.com/pedro-angel/mcp-for-kibana/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/pedro-angel/mcp-for-kibana/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/pedro-angel/mcp-for-kibana/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/pedro-angel/mcp-for-kibana/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/pedro-angel/mcp-for-kibana/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/pedro-angel/mcp-for-kibana/compare/v0.3.0...v0.4.0
