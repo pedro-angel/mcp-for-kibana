@@ -10,6 +10,15 @@ version section.
 
 ## [Unreleased]
 
+### Added
+
+- **The release installs itself from PyPI.** `release.yml` validated the tag and
+  the built wheel but never installed what it published. Its new `verify-pypi` job
+  runs `scripts/checks/pypi-smoke.sh <version>` after the publish: a fresh venv,
+  `pip install mcp-for-kibana==<version>` from PyPI (retried while PyPI starts
+  serving the files), the server started over stdio off the checkout, and its tools
+  listed. Run by hand against 0.7.0, it listed 27 tools.
+
 ### Changed
 
 - **One workflow, one required check: `ci`.** The jobs of `checks.yml` and
@@ -22,17 +31,6 @@ version section.
   commit, and `REVIEW.md` and `AGENTS.md` name the new check. The uv pin test now
   also refuses a job-level `UV_VERSION` or `UV_SHA256` and requires
   `enable-cache: false`.
-
-### Added
-
-- **The release installs itself from PyPI.** `release.yml` validated the tag and
-  the built wheel but never installed what it published. Its new `verify-pypi` job
-  runs `scripts/checks/pypi-smoke.sh <version>` after the publish: a fresh venv,
-  `pip install mcp-for-kibana==<version>` from PyPI (retried while PyPI starts
-  serving the files), the server started over stdio off the checkout, and its tools
-  listed. Run by hand against 0.7.0, it listed 27 tools.
-
-### Changed
 
 - **The `otel` extra no longer installs the gRPC exporter.** It pulled
   `opentelemetry-exporter-otlp-proto-grpc` and `grpcio` only because kibana-py's
