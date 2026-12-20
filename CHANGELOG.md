@@ -48,6 +48,12 @@ version section.
   prints Fleet's status counts and one line per agent (status, last check-in and
   its message, policy, version) and names both containers to read logs from.
 
+- **Slow Fleet installs get a 60 s timeout.** `install_package`, and
+  `create_agent_policy` or `update_agent_policy` when the resulting policy has
+  monitoring on, passed or already stored (Kibana installs or upgrades `elastic_agent` inside the request), used the
+  client's 10 s timeout; `elastic_agent` took 10.9 s on 9.4.9 and 9.1 s on 9.5.6.
+  Those calls now wait up to 60 s; every other call keeps 10 s (D68).
+
 ### Fixed
 
 - **Dependabot can match kibana-py to `uv.lock`.** Dependabot's uv parser names a

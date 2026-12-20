@@ -2198,6 +2198,22 @@ this ledger stands without them.
   (contract). Refines D17's guidance for this one error; no recorded replay
   turn carries the old text.
 
+- **D68 (2026-12-20, owner)** — A call that installs a package inside the
+  request gets a 60 s timeout; every other call keeps the client's 10 s
+  default. `install_package`, and `create_agent_policy` or
+  `update_agent_policy` when the resulting policy has monitoring on, whether
+  passed or already stored (the update sends the merged policy; Kibana installs or
+  upgrades `elastic_agent` first), go through the same client with
+  `options(request_timeout=60)` (`SLOW_INSTALL_TIMEOUT_S` in the adapter).
+  Measured: `elastic_agent` took 10.9 s on 9.4.9 (D65) and 9.1 s on 9.5.6,
+  `kubernetes` 4.2 s and `nginx` 5.2 s (D51); 60 s is over five times the
+  largest. One constant, not a setting: no deployment has asked to tune it.
+  Reads stay on the default, so an unreachable Kibana still fails in 10 s.
+  Resolves the per-call timeout D51 and D65 left open; D65's guidance stays
+  for a call that outlasts 60 s. Evidence:
+  `tests/unit/adapters/test_slow_install_timeout.py` (a real kibana-py
+  client whose transport records each request's timeout).
+
 ## Scope and licensing (probed on Basic)
 
 - **D20 (2026-07-16 / 2026-08-19)** — License gates are probed live, never
