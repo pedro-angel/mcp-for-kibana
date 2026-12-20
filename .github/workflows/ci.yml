@@ -441,7 +441,7 @@ jobs:
 
   # Fan-in over the live tiers: the one status that says "CI's live tiers are GO".
   # `ci` needs it like every other job; the ruleset requires it by name only until
-  # the `ci`-only ruleset of D55 is applied.
+  # the `ci`-only ruleset is applied (D67).
   dod-live:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -458,7 +458,7 @@ jobs:
           done
           echo "VERDICT: GO"
 
-  # The one check `main`'s ruleset requires (DaC D55). It runs whatever happened
+  # The one check `main`'s ruleset requires (D67). It runs whatever happened
   # above (if: always()) and passes only when every other job in this workflow
   # succeeded; a skipped job (the image and live tiers skip on a fork PR) fails it.
   # tests/unit/test_ci_workflow.py keeps `needs` equal to every other job.

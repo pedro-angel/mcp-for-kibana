@@ -83,8 +83,8 @@ most. If nothing survives verification, say so plainly: an empty review is a val
   pinned to a full commit SHA. New dependencies are justified and bounded.
 - **Workflows.** Every pull-request job lives in `ci.yml`, and its `ci` job needs every other
   job there (`tests/unit/test_ci_workflow.py`). A change to `.github/workflows/` keeps required
-  check names stable (the `main` ruleset requires them by name: `ci`, and until DaC applies the
-  `ci`-only ruleset of D55 also `pre-commit`, `python`, `unit` (the fan-in over the Python
+  check names stable (the `main` ruleset requires them by name: `ci`, and until the `ci`-only
+  ruleset is applied (D67) also `pre-commit`, `python`, `unit` (the fan-in over the Python
   matrix), `image`, `dod-live`), keeps every run on `main` from being cancelled by the next
   merge, and gives jobs the narrowest `permissions`.
 

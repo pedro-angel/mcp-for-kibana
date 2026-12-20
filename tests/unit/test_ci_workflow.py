@@ -1,4 +1,4 @@
-"""`ci`, the one check `main`'s ruleset requires, covers every job in ci.yml (DaC D55).
+"""`ci`, the one check `main`'s ruleset requires, covers every job in ci.yml (D67).
 
 The ruleset requires `ci` by name. It is only worth requiring if it needs every other
 job in the workflow and fails unless each of them succeeded, so a job added without
@@ -44,7 +44,7 @@ def test_pull_requests_and_main_run_ci_and_it_can_be_dispatched():
 
 
 def test_no_other_workflow_runs_on_pull_requests():
-    for path in _CI.parent.glob("*.yml"):
+    for path in sorted(_CI.parent.glob("*.y*ml")):
         if path == _CI:
             continue
         on = yaml.safe_load(path.read_text(encoding="utf-8"))[True]
