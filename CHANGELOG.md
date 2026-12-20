@@ -22,12 +22,22 @@ version section.
 
 ### Fixed
 
-- **Dependabot proposes kibana-py updates again.** Dependabot's uv parser names a
+- **Dependabot can match kibana-py to `uv.lock`.** Dependabot's uv parser names a
   requirement with extras `kibana-py[async]`, finds no such package in `uv.lock`
   and reported "No update possible"; its run of 2026-12-18 skipped kibana-py 0.10.0.
   `pyproject.toml` now also declares `kibana-py>=0.9.0`, the name it matches to the
   lock, and `tests/unit/test_dependabot_sees_dependencies.py` requires a bare line
   with the same floor for every runtime dependency with extras.
+
+### Security
+
+- **CI installs a pinned, checksum-verified uv.** Every workflow job ran
+  `curl -LsSf https://astral.sh/uv/install.sh | sh`, so it installed whatever uv
+  and installer astral.sh served at that moment, unverified. The jobs now use
+  `astral-sh/setup-uv` pinned to a commit SHA with uv 0.14.0 and its sha256
+  (`require-checksums: true`), set once per workflow in `env`;
+  `tests/unit/test_workflows_pin_uv.py` keeps the workflows on one pin and refuses
+  a download piped into a shell.
 
 ## [0.7.0] - 2026-12-19
 
