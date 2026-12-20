@@ -208,6 +208,12 @@ _TIMEOUT_GUIDANCE = (
     "server's KIBANA_URL is reachable"
 )
 
+# A package install runs inside one Kibana request, and so does an agent policy
+# create or update with monitoring on (Kibana installs or upgrades elastic_agent
+# first). elastic_agent took 10.9 s on 9.4.9 and 9.1 s on 9.5.6 against the
+# client's 10 s default, so these calls get over five times the largest seen (D51).
+SLOW_INSTALL_TIMEOUT_S = 60.0
+
 
 def _translated(e: BaseException, space: str | None) -> BaseException:
     """One shared map for the decorator and connect(): ordered isinstance
@@ -3792,7 +3798,8 @@ class KibanaPyGateway:
         self, *, name: str, namespace: str, description: str | None = None,
         monitoring_enabled: list[str] | None = None, inactivity_timeout: int | None = None,
     ) -> FleetAgentPolicy:
-        body = self._client.fleet_policies.create_agent_policy(
+        client = self._slow_install_client() if monitoring_enabled else self._client
+        body = client.fleet_policies.create_agent_policy(
             name=name, namespace=namespace, description=description,
             monitoring_enabled=monitoring_enabled, inactivity_timeout=inactivity_timeout,
         ).body
@@ -3811,7 +3818,8 @@ class KibanaPyGateway:
             raise KibanaRejected(f"agent policy '{agent_policy_id}' is managed and cannot be updated")
         body = _rmw_body(self._client.fleet_policies.update_agent_policy, raw, changes)
         body["agent_policy_id"] = agent_policy_id  # re-set the path kwarg explicitly
-        resp = self._client.fleet_policies.update_agent_policy(**body).body
+        client = self._slow_install_client() if body.get("monitoring_enabled") else self._client
+        resp = client.fleet_policies.update_agent_policy(**body).body
         return _to_fleet_agent_policy(resp["item"])
 
     @_translate_errors
@@ -4063,6 +4071,15 @@ class KibanaPyGateway:
             raise KibanaNotFound(unknown_agent_message(agent_id)) from e
         return [_to_fleet_agent_diagnostics(u) for u in body.get("items", [])]
 
+    def _slow_install_client(self) -> Any:
+        """The client for a call that installs a package inside the request:
+        the same client with SLOW_INSTALL_TIMEOUT_S (D51). The fleet tools take
+        no `space`, so their client is the root one; any other client (a test
+        fake, a space-scoped one) is returned unchanged."""
+        if isinstance(self._client, kibana.Kibana):
+            return self._client.options(request_timeout=SLOW_INSTALL_TIMEOUT_S)
+        return self._client
+
     def _read_package(self, name: str) -> dict[str, Any]:
         try:
             item: dict[str, Any] = (
@@ -4088,7 +4105,7 @@ class KibanaPyGateway:
         if version is not None:
             kwargs["pkg_version"] = version
         try:
-            self._client.fleet_epm.install_package(**kwargs)
+            self._slow_install_client().fleet_epm.install_package(**kwargs)
         except NotFoundError as e:
             # Only a version can be unknown here: the read found the name.
             raise KibanaNotFound(unknown_version_message(name, version or "", latest)) from e
