@@ -58,6 +58,18 @@ def test_agent_lines_says_so_when_there_is_nothing_to_show():
     assert _agent_lines("<html>502</html>").strip() == "(agent list unreadable)"
 
 
+def test_agent_lines_shows_a_fleet_error_instead_of_an_empty_list():
+    body = {"statusCode": 500, "error": "Internal Server Error", "message": "boom"}
+    assert _agent_lines(json.dumps(body)).strip() == "(Fleet API error: 500 boom)"
+
+
+def test_agent_lines_survives_null_fields():
+    assert _agent_lines('{"items": null}').strip() == "(no agents listed)"
+    out = _agent_lines('{"items": [{"id": "a1", "local_metadata": null}, {"id": "a2"}]}')
+    assert out.splitlines()[0].startswith("  agent a1 host=None")
+    assert "agent a2 " in out
+
+
 def test_the_online_timeout_prints_the_report():
     text = _SCRIPT.read_text(encoding="utf-8")
     branch = text.split('if [ "${on:-0}" -lt 2 ]; then', 1)[1].split("\nfi\n", 1)[0]

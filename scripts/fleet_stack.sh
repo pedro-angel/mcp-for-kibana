@@ -58,13 +58,23 @@ try:
 except ValueError:
     print("  (agent list unreadable)")
     sys.exit(0)
-for a in d.get("items", []):
-    meta = a.get("local_metadata", {})
+if not isinstance(d, dict):
+    print("  (agent list unreadable)")
+    sys.exit(0)
+if "items" not in d and ("statusCode" in d or "message" in d):
+    print("  (Fleet API error: {} {})".format(d.get("statusCode"), d.get("message")))
+    sys.exit(0)
+items = d.get("items") or []
+for a in items:
+    a = a or {}
+    meta = a.get("local_metadata") or {}
+    host = meta.get("host") or {}
+    agent = (meta.get("elastic") or {}).get("agent") or {}
     print("  agent {} host={} policy={} status={} last_checkin={} last_checkin_status={} message={!r} version={}".format(
-        a.get("id"), meta.get("host", {}).get("hostname"), a.get("policy_id"), a.get("status"),
+        a.get("id"), host.get("hostname"), a.get("policy_id"), a.get("status"),
         a.get("last_checkin"), a.get("last_checkin_status"), a.get("last_checkin_message"),
-        meta.get("elastic", {}).get("agent", {}).get("version")))
-if not d.get("items"):
+        agent.get("version")))
+if not items:
     print("  (no agents listed)")
 '
 }
@@ -137,7 +147,7 @@ if [ "${on:-0}" -lt 2 ]; then
   # Say which agent is not online and why, so a CI failure is diagnosable from
   # the job log alone (contract on 9.5.7, PR 55, failed here with no detail).
   echo "FAIL: only ${on:-0}/2 fleet agents online after wait — each agent's status:" >&2
-  api GET /api/fleet/agent_status | jget "' '.join(f'{k}={v}' for k, v in sorted(d.get('results', {}).items()))" >&2 || true
+  api GET /api/fleet/agent_status | jget "' '.join(f'{k}={v}' for k, v in sorted(d['results'].items())) if isinstance(d.get('results'), dict) else f\"  (Fleet API error: {d.get('statusCode')} {d.get('message')})\"" >&2 || true
   api GET "/api/fleet/agents?showInactive=true" | agent_lines >&2 || true
   echo "check: docker logs $FSNAME (fleet-server) and docker logs $AGNAME (demo agent)" >&2
   exit 1
