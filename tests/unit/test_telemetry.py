@@ -115,7 +115,9 @@ def test_spans_are_exported_within_half_a_second_by_default(monkeypatch):
     # The SDK's 5 s default outlived a stdio client's teardown (SIGINT, SIGTERM
     # ~100 ms later, SIGKILL ~400 ms after that), losing a session's last spans.
     monkeypatch.delenv("OTEL_BSP_SCHEDULE_DELAY", raising=False)
-    provider = build_tracer_provider(Settings(otel_enabled=True, otel_endpoint="http://otel.invalid"))
+    provider = build_tracer_provider(
+        Settings(otel_enabled=True, otel_endpoint="http://otel.invalid")
+    )
     try:
         assert _schedule_delay_ms(provider) == 500
     finally:
@@ -125,7 +127,9 @@ def test_spans_are_exported_within_half_a_second_by_default(monkeypatch):
 def test_explicit_bsp_schedule_delay_wins(monkeypatch):
     pytest.importorskip("opentelemetry.sdk")
     monkeypatch.setenv("OTEL_BSP_SCHEDULE_DELAY", "2500")
-    provider = build_tracer_provider(Settings(otel_enabled=True, otel_endpoint="http://otel.invalid"))
+    provider = build_tracer_provider(
+        Settings(otel_enabled=True, otel_endpoint="http://otel.invalid")
+    )
     try:
         assert _schedule_delay_ms(provider) == 2500
     finally:
@@ -299,3 +303,34 @@ def test_traceparent_from_env_absent_or_invalid_attaches_nothing(env):
 
     s = Settings(otel_enabled=True, otel_traceparent_from_env=True)
     assert attach_env_parent(s, env) is None
+
+
+def test_kibana_and_the_server_import_with_the_sdk_and_no_grpc_exporter():
+    """The `otel` extra installs the SDK and the OTLP/HTTP exporter only. kibana-py
+    used to fail to import once the SDK was present without the gRPC exporter
+    (pedro-angel/kibana-py#68), so the extra pulled it in. This blocks gRPC whether
+    or not a venv happens to have it, so the case stays tested."""
+    code = textwrap.dedent(
+        """
+        import importlib.abc
+        import sys
+
+        class _NoGrpc(importlib.abc.MetaPathFinder):
+            def find_spec(self, name, path=None, target=None):
+                if name == "grpc" or name.startswith(("grpc.", "opentelemetry.exporter.otlp.proto.grpc")):
+                    raise ImportError(f"blocked: {name}")
+                return None
+
+        sys.meta_path.insert(0, _NoGrpc())
+        import opentelemetry.sdk.trace  # the SDK is present
+        import kibana
+        import kibana_mcp.server
+        assert "grpc" not in sys.modules
+        print("ok")
+        """
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, timeout=120, check=False
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip().endswith("ok"), result.stdout
