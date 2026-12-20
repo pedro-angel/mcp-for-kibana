@@ -1643,6 +1643,7 @@ docs = [
 [package.metadata]
 requires-dist = [
     { name = "fastmcp", specifier = ">=3.4.7,<5" },
+    { name = "kibana-py", specifier = ">=0.9.0" },
     { name = "kibana-py", extras = ["async"], specifier = ">=0.9.0" },
     { name = "opentelemetry-exporter-otlp-proto-http", marker = "extra == 'otel'", specifier = ">=1.30" },
     { name = "opentelemetry-sdk", marker = "extra == 'otel'", specifier = ">=1.44.0" },
