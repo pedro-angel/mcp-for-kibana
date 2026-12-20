@@ -40,17 +40,13 @@ dependencies = [
 # which needs the SDK + OTLP exporter. `pip install mcp-for-kibana[otel]`.
 # opentelemetry-api is already pulled in transitively by fastmcp.
 #
-# The proto-grpc exporter is included even though we export over HTTP: kibana-py
-# 0.4.2's observability/_imports.py still imports the grpc exporter unconditionally
-# and its except-branch leaves the exporter name undefined if it's missing, so once
-# the SDK is present `import kibana` crashes without it (verified: base api-only
-# install is fine; sdk-without-grpc breaks the kibana import). Dropping this dep is
-# blocked on the upstream fix (pedro-angel/kibana-py#68 — confirmed still open in
-# 0.4.2). Base installs (no otel extra) are unaffected — they never pull the SDK.
+# No grpc exporter: the server exports over OTLP/HTTP, and kibana-py guards its
+# optional grpc import since 0.6.2 (pedro-angel/kibana-py#68). Verified on
+# kibana-py 0.10.1: in a fresh venv with the SDK and the HTTP exporter only,
+# `import kibana` and `import kibana_mcp.server` both work.
 otel = [
     "opentelemetry-sdk>=1.44.0",
     "opentelemetry-exporter-otlp-proto-http>=1.30",
-    "opentelemetry-exporter-otlp-proto-grpc>=1.30",  # kibana-py 0.4.2 import guard (#68)
 ]
 
 [project.scripts]
@@ -79,11 +75,9 @@ dev = [
     "pip-audit>=2.9",
     "bandit>=1.9",
     "pytest-cov>=6.0",
-    # So CI unit tests exercise the OTEL-enabled path (mirrors the `otel` extra;
-    # grpc exporter included for the kibana-py 0.4.2 import guard noted above).
+    # So CI unit tests exercise the OTEL-enabled path (mirrors the `otel` extra).
     "opentelemetry-sdk>=1.44.0",
     "opentelemetry-exporter-otlp-proto-http>=1.30",
-    "opentelemetry-exporter-otlp-proto-grpc>=1.30",
 ]
 docs = [
     "sphinx>=8.2.3",
