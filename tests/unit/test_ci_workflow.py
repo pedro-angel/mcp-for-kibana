@@ -67,3 +67,16 @@ def test_only_a_push_to_main_publishes_the_image():
 
 def test_a_manual_run_never_shares_a_push_runs_concurrency_group():
     assert "${{ github.event_name }}" in _workflow()["concurrency"]["group"]
+
+
+def test_the_release_reads_only_the_push_run_of_the_tagged_commit():
+    release = yaml.safe_load((_CI.parent / "release.yml").read_text(encoding="utf-8"))
+    runs = [
+        s["run"]
+        for job in release["jobs"].values()
+        for s in job.get("steps", [])
+        if "--workflow ci.yml" in s.get("run", "")
+    ]
+    assert len(runs) == 1, runs
+    for flag in ("--branch main", "--event push", '--commit "$GITHUB_SHA"'):
+        assert flag in runs[0], f"release's ci check lacks {flag}: a manual run could decide it"

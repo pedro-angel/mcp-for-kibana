@@ -48,13 +48,14 @@ jobs:
             || { echo "CHANGELOG.md has no '## [$VERSION]' section"; exit 1; }
 
       # The tagged commit reached main through a push, so ci.yml (every
-      # pull-request check) already ran on these exact bytes. Assert it rather than assume it: a tag
+      # pull-request check) already ran on these exact bytes. Only that push run decides: a manual
+      # run of the same commit neither blocks nor passes the release. Assert it rather than assume it: a tag
       # can be pushed at any commit, and "it was green last week" is not evidence.
       - name: ci is green on this commit
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          c=$(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml \
+          c=$(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --branch main --event push \
                 --commit "$GITHUB_SHA" --json conclusion --jq '.[0].conclusion // "none"')
           [ "$c" = "success" ] || { echo "ci on $GITHUB_SHA: $c"; exit 1; }
 

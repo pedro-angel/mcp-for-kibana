@@ -27,7 +27,7 @@ version section.
   needs every other job and passes only if all of them succeeded, so `main`'s
   ruleset can require `ci` alone, a name that does not change when jobs are
   added or renamed (D67). `tests/unit/test_ci_workflow.py` keeps `needs` complete and no other
-  workflow on pull requests. The release workflow checks `ci.yml` on the tagged
+  workflow on pull requests. The release workflow checks the `ci.yml` push run of the tagged
   commit, and `REVIEW.md` and `AGENTS.md` name the new check. A manual run
   (`workflow_dispatch`, which now also covers the image job) neither publishes the
   image nor cancels the push run of the same commit. The uv pin test now
