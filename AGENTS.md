@@ -116,7 +116,7 @@ with `scripts/stack.sh up && scripts/stack.sh seed` before the next live tier.
 
 - **The DoD gate certifies completion, not you.** No completion or release
   claim without `VERDICT: GO` at that exact tree; every change carries a
-  CHANGELOG entry — `changelog_entry` (and a `checks.yml` step on PRs) requires
+  CHANGELOG entry — `changelog_entry` (and a `ci.yml` step on PRs) requires
   a new entry under `## [Unreleased]` (a reworded, re-spaced or moved line is
   not one) when anything outside `scripts/experiment/runs/`,
   `.claude/plans/` and `CHANGELOG.md` itself changed since the merge-base with `origin/main` (run `git fetch origin main` first; D54).
@@ -160,7 +160,8 @@ with `scripts/stack.sh up && scripts/stack.sh seed` before the next live tier.
 
 A PR merges only when all of these hold:
 
-1. CI is green on its head and it has no merge conflict.
+1. CI is green on its head (the `ci` check, which passes only when every job in `ci.yml`
+   passed) and it has no merge conflict.
 2. `KIBANA_MCP_DOD_CYCLE_STACK=1 make dod` returns `VERDICT: GO` at the head's tree, and the
    PR carries a comment with each criterion's result and anything unusual (a rerun and why).
 3. **The independent review has no 🔴 findings.** Run the read-only reviewer as `main`

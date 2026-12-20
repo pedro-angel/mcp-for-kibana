@@ -1,0 +1,53 @@
+"""`ci`, the one check `main`'s ruleset requires, covers every job in ci.yml (DaC D55).
+
+The ruleset requires `ci` by name. It is only worth requiring if it needs every other
+job in the workflow and fails unless each of them succeeded, so a job added without
+joining `needs` would merge unchecked. GitHub reports a skipped or cancelled need as
+such, and the job checks every result is `success`.
+"""
+
+from pathlib import Path
+
+import yaml
+
+_CI = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "ci.yml"
+
+
+def _workflow():
+    return yaml.safe_load(_CI.read_text(encoding="utf-8"))
+
+
+def test_ci_needs_every_other_job():
+    jobs = _workflow()["jobs"]
+    others = set(jobs) - {"ci"}
+    needs = jobs["ci"]["needs"]
+    assert set(needs) == others, (
+        f"ci must need every other job in ci.yml: add {sorted(others - set(needs))}, "
+        f"drop {sorted(set(needs) - others)}"
+    )
+
+
+def test_ci_always_runs_and_passes_only_on_all_success():
+    ci = _workflow()["jobs"]["ci"]
+    assert ci["if"] == "always()", "ci must run when a need failed, or the check never reports"
+    assert ci.get("name", "ci") == "ci", "the ruleset requires the check by the name `ci`"
+    script = "\n".join(step.get("run", "") for step in ci["steps"])
+    env = {k: v for step in ci["steps"] for k, v in step.get("env", {}).items()}
+    assert "${{ join(needs.*.result, ' ') }}" in env.values()
+    assert '[ "$r" = "success" ] || exit 1' in script
+
+
+def test_pull_requests_and_main_run_ci_and_it_can_be_dispatched():
+    on = _workflow()[True]  # YAML 1.1 reads the `on` key as True
+    assert "pull_request" in on and "workflow_dispatch" in on
+    assert on["push"]["branches"] == ["main"]
+
+
+def test_no_other_workflow_runs_on_pull_requests():
+    for path in _CI.parent.glob("*.yml"):
+        if path == _CI:
+            continue
+        on = yaml.safe_load(path.read_text(encoding="utf-8"))[True]
+        assert "pull_request" not in (on or {}), (
+            f"{path.name} runs on pull requests: move its jobs into ci.yml so `ci` covers them"
+        )

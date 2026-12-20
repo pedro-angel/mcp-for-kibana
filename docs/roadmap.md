@@ -187,7 +187,7 @@ had been deferred until all functionality was done and battle-tested: PyPI
 publishing + versioning/changelog (tag-triggered trusted publishing; `uvx
 mcp-for-kibana` is live) and the public-flip checklist (repo public, docs on
 ReadTheDocs with a canonical `site_url`, badges). The fork-PR CI hardening on
-that checklist shipped with it: the `checks.yml` `image` job — which runs the
+that checklist shipped with it: the `ci.yml` `image` job — which runs the
 built container via `image-smoke.sh` — is restricted to same-repo refs, so an
 untrusted fork PR never executes its own code in the runner.
 

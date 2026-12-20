@@ -17,8 +17,8 @@
 # image_smoke and image_replay_green. e2e_green (the live model, `claude -p`) is
 # n/a in every config since D61: `make test-e2e` runs it on demand; its branch
 # below still runs it when a config marks it required. CI runs the fast criteria on every
-# PR (checks.yml) and the live tiers through this same gate over per-tier
-# configs in .github/dod/ (integration.yml); this gate over dod.config remains the full
+# PR (ci.yml) and the live tiers through this same gate over per-tier
+# configs in .github/dod/ (ci.yml); this gate over dod.config remains the full
 # superset a human or a cloud session runs where all the infrastructure lives.
 #
 # One-shot GO on a machine with the dev stack up:
@@ -399,7 +399,7 @@ ephemeral_line() {
     eph_override=${ES_LOCAL_VERSION:-}
     if [ "${GITHUB_ACTIONS:-}" = true ] && [ -n "$eph_override" ]; then
       # CI's matrix picks the line, which must be one kibana-py supports
-      # (the same set integration.yml's versions job fans out over).
+      # (the same set ci.yml's versions job fans out over).
       if ! eph_supported=$(uv run python -c 'import kibana; print(" ".join(v for _, v in kibana.SUPPORTED_VERSIONS))' 2>/dev/null) || [ -z "$eph_supported" ]; then
         eph_state=bad
         eph_reason="could not read kibana.SUPPORTED_VERSIONS to check the CI matrix's ES_LOCAL_VERSION=$eph_override — run uv sync --group dev before the gate"
@@ -407,7 +407,7 @@ ephemeral_line() {
         eph_state=ok; eph_version=$eph_override
       else
         eph_state=bad
-        eph_reason="the CI matrix's ES_LOCAL_VERSION=$eph_override is not in kibana.SUPPORTED_VERSIONS ($eph_supported) — take the matrix from integration.yml's versions job"
+        eph_reason="the CI matrix's ES_LOCAL_VERSION=$eph_override is not in kibana.SUPPORTED_VERSIONS ($eph_supported) — take the matrix from ci.yml's versions job"
       fi
     elif [ -z "$eph_pin" ]; then
       eph_state=bad
@@ -478,7 +478,7 @@ if req changelog_entry; then
   # Diff-based (D54): every path changed since `git merge-base HEAD origin/main`
   # (fallback: the latest v* tag), untracked files included, outside a short
   # exemption list needs a new entry under `## [Unreleased]`. Without a base the
-  # check fails closed naming `git fetch origin main`. checks.yml runs the same
+  # check fails closed naming `git fetch origin main`. ci.yml runs the same
   # script on every PR, so the rule is not only local.
   if changelog_reason=$(scripts/checks/changelog-entry.sh 2>"$logdir/changelog_entry.log"); then
     echo "  GO    changelog_entry  ($changelog_reason)"; record changelog_entry GO

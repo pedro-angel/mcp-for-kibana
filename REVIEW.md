@@ -73,7 +73,7 @@ most. If nothing survives verification, say so plainly: an empty review is a val
   pins in `elastic-start-local/.env.example` and `.env.ephemeral.example` follow its newest
   version (`tests/unit/test_stack_pin.py`). A hand-edited CI matrix, or a pin that does not
   follow, is 🔴. Supported Python versions are `requires-python`, the classifiers and the
-  `checks.yml` unit matrix; a change to one without the others is 🔴.
+  `ci.yml` unit matrix; a change to one without the others is 🔴.
 - **Changelog.** A change outside `scripts/experiment/runs/`, `.claude/plans/` and
   `CHANGELOG.md` has a new entry under `## [Unreleased]` (D54). A missing one is 🔴.
 - **Additive is default-off.** A new capability ships behind a flag or setting that keeps the
@@ -81,8 +81,10 @@ most. If nothing survives verification, say so plainly: an empty review is a val
 - **Secrets and supply chain.** No credentials, hostnames or internal names in the diff.
   `.env.local` and `~/.lmstudio/mcp.json` are never written by tooling. GitHub Actions stay
   pinned to a full commit SHA. New dependencies are justified and bounded.
-- **Workflows.** A change to `.github/workflows/` keeps required check names stable (the `main`
-  ruleset requires them by name: `pre-commit`, `python`, `unit` (the fan-in over the Python
+- **Workflows.** Every pull-request job lives in `ci.yml`, and its `ci` job needs every other
+  job there (`tests/unit/test_ci_workflow.py`). A change to `.github/workflows/` keeps required
+  check names stable (the `main` ruleset requires them by name: `ci`, and until DaC applies the
+  `ci`-only ruleset of D55 also `pre-commit`, `python`, `unit` (the fan-in over the Python
   matrix), `image`, `dod-live`), keeps every run on `main` from being cancelled by the next
   merge, and gives jobs the narrowest `permissions`.
 

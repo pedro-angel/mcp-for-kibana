@@ -47,18 +47,16 @@ jobs:
           grep -q "^## \[$VERSION\]" CHANGELOG.md \
             || { echo "CHANGELOG.md has no '## [$VERSION]' section"; exit 1; }
 
-      # The tagged commit reached main through a push, so checks + integration
-      # already ran on these exact bytes. Assert it rather than assume it: a tag
+      # The tagged commit reached main through a push, so ci.yml (every
+      # pull-request check) already ran on these exact bytes. Assert it rather than assume it: a tag
       # can be pushed at any commit, and "it was green last week" is not evidence.
-      - name: checks and integration are green on this commit
+      - name: ci is green on this commit
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for wf in checks integration; do
-            c=$(gh run list -R "$GITHUB_REPOSITORY" --workflow "$wf.yml" \
-                  --commit "$GITHUB_SHA" --json conclusion --jq '.[0].conclusion // "none"')
-            [ "$c" = "success" ] || { echo "$wf on $GITHUB_SHA: $c"; exit 1; }
-          done
+          c=$(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml \
+                --commit "$GITHUB_SHA" --json conclusion --jq '.[0].conclusion // "none"')
+          [ "$c" = "success" ] || { echo "ci on $GITHUB_SHA: $c"; exit 1; }
 
   publish-pypi:
     name: Publish to PyPI

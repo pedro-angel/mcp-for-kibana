@@ -50,7 +50,7 @@ before `ENTRYPOINT`, so the container process never runs as root even if
 someone runs it without extra `--user` flags. The published image name is
 **`ghcr.io/pedro-angel/mcp-for-kibana`** (CI's `image` job builds and, on
 pushes to `main`, publishes `sha-<commit>` and `latest` tags to GHCR — see
-`.github/workflows/checks.yml`).
+`.github/workflows/ci.yml`).
 
 ## Per-request auth model
 

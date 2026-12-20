@@ -1,7 +1,7 @@
 version: 2
 updates:
   # Keep the SHA-pinned GitHub Actions fresh. Bot commits are exempted from the
-  # provenance-trailer check in .github/workflows/checks.yml so these PRs pass CI.
+  # provenance-trailer check in .github/workflows/ci.yml so these PRs pass CI.
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
@@ -38,7 +38,7 @@ updates:
           - "*"
 
   # Keep the Python dependencies (uv.lock) fresh. One grouped PR per week; bot
-  # commits are exempt from the provenance-trailer check in checks.yml.
+  # commits are exempt from the provenance-trailer check in ci.yml.
   - package-ecosystem: "uv"
     directory: "/"
     schedule:

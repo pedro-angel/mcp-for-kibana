@@ -10,6 +10,19 @@ version section.
 
 ## [Unreleased]
 
+### Changed
+
+- **One workflow, one required check: `ci`.** The jobs of `checks.yml` and
+  `integration.yml` now live in `.github/workflows/ci.yml` (with
+  `workflow_dispatch`), no job renamed, and a new `ci` job runs `if: always()`,
+  needs every other job and passes only if all of them succeeded, so `main`'s
+  ruleset can require `ci` alone, the name every Tier 1 repository shares (DaC
+  D55). `tests/unit/test_ci_workflow.py` keeps `needs` complete and no other
+  workflow on pull requests. The release workflow checks `ci.yml` on the tagged
+  commit, and `REVIEW.md` and `AGENTS.md` name the new check. The uv pin test now
+  also refuses a job-level `UV_VERSION` or `UV_SHA256` and requires
+  `enable-cache: false`.
+
 ### Added
 
 - **The release installs itself from PyPI.** `release.yml` validated the tag and

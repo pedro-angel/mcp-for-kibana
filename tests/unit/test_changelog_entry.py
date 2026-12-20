@@ -356,8 +356,8 @@ def test_the_dod_gate_runs_this_script_for_changelog_entry():
     assert "scripts/checks/changelog-entry.sh" in gate
 
 
-def test_checks_yml_runs_this_script_on_pull_requests():
-    wf = (_SCRIPT.parents[2] / ".github" / "workflows" / "checks.yml").read_text()
+def test_ci_yml_runs_this_script_on_pull_requests():
+    wf = (_SCRIPT.parents[2] / ".github" / "workflows" / "ci.yml").read_text()
     step = wf.split("- name: changelog entry", 1)[1].split("- name:", 1)[0]
     assert "github.event_name == 'pull_request'" in step
     assert "git fetch --no-tags origin main" in step
