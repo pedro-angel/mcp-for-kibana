@@ -42,6 +42,12 @@ version section.
   server. The dev group drops it too, and a unit test imports `kibana` and the server with
   the SDK present and gRPC blocked.
 
+- **The Fleet seed says which agent is not online.** When `scripts/fleet_stack.sh`
+  waited about 5 minutes and fewer than two agents were online, it printed only
+  "only 1/2 fleet agents online after wait" (contract on 9.5.7, PR 55). It now
+  prints Fleet's status counts and one line per agent (status, last check-in and
+  its message, policy, version) and names both containers to read logs from.
+
 ### Fixed
 
 - **Dependabot can match kibana-py to `uv.lock`.** Dependabot's uv parser names a
