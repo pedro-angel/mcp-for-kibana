@@ -34,7 +34,7 @@ fi
 [ -f "$STACK_DIR/.env" ] || { echo "FAIL: run 'scripts/stack.sh up' first (no $STACK_DIR/.env)" >&2; exit 1; }
 v() { grep "^$1=" "$STACK_DIR/.env" | cut -d= -f2-; }
 ESPW=$(v ES_LOCAL_PASSWORD); KBPORT=$(v KIBANA_LOCAL_PORT); FLPORT=$(v FLEET_LOCAL_PORT)
-FSNAME=$(v FLEET_LOCAL_CONTAINER_NAME)
+FSNAME=$(v FLEET_LOCAL_CONTAINER_NAME); AGNAME=$(v FLEET_AGENT_LOCAL_CONTAINER_NAME)
 KB="http://localhost:${KBPORT}"
 
 # One Kibana Fleet API call with the internal-origin header 9.4.x requires.
@@ -48,6 +48,26 @@ api() {  # api METHOD PATH [JSON]
   fi
 }
 jget() { python3 -c "import sys,json;d=json.load(sys.stdin);print($1)" 2>/dev/null; }
+# One line per agent from GET /api/fleet/agents: what an "online" wait that timed
+# out needs to show (status, last check-in and its message, policy, version).
+agent_lines() {
+  python3 -c '
+import json, sys
+try:
+    d = json.load(sys.stdin)
+except ValueError:
+    print("  (agent list unreadable)")
+    sys.exit(0)
+for a in d.get("items", []):
+    meta = a.get("local_metadata", {})
+    print("  agent {} host={} policy={} status={} last_checkin={} last_checkin_status={} message={!r} version={}".format(
+        a.get("id"), meta.get("host", {}).get("hostname"), a.get("policy_id"), a.get("status"),
+        a.get("last_checkin"), a.get("last_checkin_status"), a.get("last_checkin_message"),
+        meta.get("elastic", {}).get("agent", {}).get("version")))
+if not d.get("items"):
+    print("  (no agents listed)")
+'
+}
 
 echo "fleet: setup + policies..."
 api POST /api/fleet/setup >/dev/null
@@ -113,5 +133,13 @@ while [ "$i" -lt 100 ]; do
   [ "${on:-0}" -ge 2 ] && break
   i=$((i + 1)); sleep 3
 done
-[ "${on:-0}" -ge 2 ] || { echo "FAIL: only ${on:-0}/2 fleet agents online after wait — check: docker logs $FSNAME" >&2; exit 1; }
+if [ "${on:-0}" -lt 2 ]; then
+  # Say which agent is not online and why, so a CI failure is diagnosable from
+  # the job log alone (contract on 9.5.7, PR 55, failed here with no detail).
+  echo "FAIL: only ${on:-0}/2 fleet agents online after wait — each agent's status:" >&2
+  api GET /api/fleet/agent_status | jget "' '.join(f'{k}={v}' for k, v in sorted(d.get('results', {}).items()))" >&2 || true
+  api GET "/api/fleet/agents?showInactive=true" | agent_lines >&2 || true
+  echo "check: docker logs $FSNAME (fleet-server) and docker logs $AGNAME (demo agent)" >&2
+  exit 1
+fi
 echo "fleet: server healthy at $FL, ${n} agents enrolled and online"
