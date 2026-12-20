@@ -39,6 +39,14 @@ concurrency:
   group: integration-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
   cancel-in-progress: true
 
+# The uv every job installs, pinned with its checksum (x86_64 Linux, the
+# ubuntu-latest runners). Keep these two lines the same in every workflow:
+# tests/unit/test_workflows_pin_uv.py checks it. To move uv, take the hash from
+# https://github.com/astral-sh/uv/releases/download/<version>/uv-x86_64-unknown-linux-gnu.tar.gz.sha256
+env:
+  UV_VERSION: "0.14.0"
+  UV_SHA256: "5ef099434875a9c9178db4c6d058b829f9b0619aaf9258ee38dec848acc216b9"
+
 jobs:
   # The supported Kibana set is declared once, by the locked kibana-py
   # (`kibana.SUPPORTED_VERSIONS`, D30); the contract job fans out over it
@@ -55,7 +63,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install uv
-        run: curl -LsSf https://astral.sh/uv/install.sh | sh
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          checksum: ${{ env.UV_SHA256 }}
+          require-checksums: true
+          enable-cache: false
 
       - name: Read the supported set from kibana-py
         id: read
@@ -87,7 +100,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install uv
-        run: curl -LsSf https://astral.sh/uv/install.sh | sh
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          checksum: ${{ env.UV_SHA256 }}
+          require-checksums: true
+          enable-cache: false
 
       # Same scripts as local `make test-contract`: brings up ES + Kibana + Fleet
       # (+ demo agent, waited to 'online', not merely enrolled) and seeds sample
@@ -139,7 +157,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install uv
-        run: curl -LsSf https://astral.sh/uv/install.sh | sh
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          checksum: ${{ env.UV_SHA256 }}
+          require-checksums: true
+          enable-cache: false
 
       # The criterion's harness (scripts/ephemeral_stack.sh) provisions and
       # tears down its own isolated stack (up -> pytest -m ephemeral -> down);
@@ -174,7 +197,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install uv
-        run: curl -LsSf https://astral.sh/uv/install.sh | sh
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          checksum: ${{ env.UV_SHA256 }}
+          require-checksums: true
+          enable-cache: false
 
       # scripts/fleet_ephemeral.sh owns its own isolated 2-agent fleet stack
       # (up -> pytest -m fleet_ephemeral -> down). Its "dev stack must be
@@ -206,7 +234,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install uv
-        run: curl -LsSf https://astral.sh/uv/install.sh | sh
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          checksum: ${{ env.UV_SHA256 }}
+          require-checksums: true
+          enable-cache: false
 
       # scripts/fleet_unaware_ephemeral.sh owns its own isolated Fleet stack with
       # space awareness OFF (up -> pytest -m fleet_unaware -> down; D63).
