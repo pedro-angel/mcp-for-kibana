@@ -40,7 +40,9 @@ permissions: {}
 # On main each commit gets its own group: a shared group keeps one pending run and
 # cancels the one before it, so a quick run of merges would leave some untested.
 concurrency:
-  group: ci-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  # The event is part of the group, so a manual run (workflow_dispatch) never
+  # cancels the push run of the same commit.
+  group: ci-${{ github.event_name }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
   cancel-in-progress: true
 
 # The uv every job installs, pinned with its checksum (x86_64 Linux, the
@@ -204,7 +206,7 @@ jobs:
         run: make build
       - name: Push (main only)
         id: push
-        if: github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           # Re-tag the smoke-verified local image and publish the exact bytes we verified.
@@ -226,7 +228,7 @@ jobs:
       # the public flip with no workflow edit. Any OTHER attestation failure still fails the
       # job — this skips the step, it does not swallow errors.
       - name: Attest build provenance (main, public repo only)
-        if: github.ref == 'refs/heads/main' && github.event.repository.visibility == 'public'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.repository.visibility == 'public'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-name: ghcr.io/${{ github.repository }}
@@ -437,9 +439,9 @@ jobs:
         if: failure()
         run: cat "/tmp/dod-$(basename "$PWD")"/*.log 2>/dev/null || true
 
-  # Fan-in: the single status that says "CI's live tiers are GO". This is the
-  # check to require in branch protection (and to gate the ghcr publish on)
-  # when the workflow is promoted per the staged-rollout note above.
+  # Fan-in over the live tiers: the one status that says "CI's live tiers are GO".
+  # `ci` needs it like every other job; the ruleset requires it by name only until
+  # the `ci`-only ruleset of D55 is applied.
   dod-live:
     runs-on: ubuntu-latest
     timeout-minutes: 5

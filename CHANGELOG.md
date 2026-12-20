@@ -28,7 +28,9 @@ version section.
   ruleset can require `ci` alone, the name every Tier 1 repository shares (DaC
   D55). `tests/unit/test_ci_workflow.py` keeps `needs` complete and no other
   workflow on pull requests. The release workflow checks `ci.yml` on the tagged
-  commit, and `REVIEW.md` and `AGENTS.md` name the new check. The uv pin test now
+  commit, and `REVIEW.md` and `AGENTS.md` name the new check. A manual run
+  (`workflow_dispatch`, which now also covers the image job) neither publishes the
+  image nor cancels the push run of the same commit. The uv pin test now
   also refuses a job-level `UV_VERSION` or `UV_SHA256` and requires
   `enable-cache: false`.
 

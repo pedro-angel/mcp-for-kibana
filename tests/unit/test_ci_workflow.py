@@ -48,6 +48,22 @@ def test_no_other_workflow_runs_on_pull_requests():
         if path == _CI:
             continue
         on = yaml.safe_load(path.read_text(encoding="utf-8"))[True]
-        assert "pull_request" not in (on or {}), (
-            f"{path.name} runs on pull requests: move its jobs into ci.yml so `ci` covers them"
+        triggers = [on] if isinstance(on, str) else list(on or [])
+        on_prs = [t for t in triggers if t.startswith("pull_request") or t == "merge_group"]
+        assert not on_prs, (
+            f"{path.name} runs on {on_prs}: move its jobs into ci.yml so `ci` covers them"
         )
+
+
+def test_only_a_push_to_main_publishes_the_image():
+    steps = _workflow()["jobs"]["image"]["steps"]
+    publishing = [s for s in steps if s.get("name", "").startswith(("Push", "Attest"))]
+    assert len(publishing) == 2, publishing
+    for step in publishing:
+        assert "github.event_name == 'push'" in step["if"], (
+            f"{step['name']}: a manual run must not publish the image again"
+        )
+
+
+def test_a_manual_run_never_shares_a_push_runs_concurrency_group():
+    assert "${{ github.event_name }}" in _workflow()["concurrency"]["group"]
