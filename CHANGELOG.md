@@ -20,6 +20,15 @@ version section.
   server. The dev group drops it too, and a unit test imports `kibana` and the server with
   the SDK present and gRPC blocked.
 
+### Fixed
+
+- **Dependabot proposes kibana-py updates again.** Dependabot's uv parser names a
+  requirement with extras `kibana-py[async]`, finds no such package in `uv.lock`
+  and reported "No update possible"; its run of 2026-12-18 skipped kibana-py 0.10.0.
+  `pyproject.toml` now also declares `kibana-py>=0.9.0`, the name it matches to the
+  lock, and `tests/unit/test_dependabot_sees_dependencies.py` requires a bare line
+  with the same floor for every runtime dependency with extras.
+
 ## [0.7.0] - 2026-12-19
 
 ### Added
