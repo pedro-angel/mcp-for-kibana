@@ -3,7 +3,7 @@ name: Dependency audit
 # Audits main's dependencies every day, because security advisories are published
 # without a commit: a PR gate never sees one that lands after the merge. It runs the
 # same install and the same `make audit` (pip-audit) as the `python` job in
-# checks.yml, so a failure here means `make check` on main fails now too.
+# ci.yml, so a failure here means `make check` on main fails now too.
 #
 # It is not a required check: it runs on main, not on pull requests. The owner
 # check, a scheduled task at 10:38 Europe/Madrid (08:38 or 09:38 UTC), reads the
@@ -45,5 +45,5 @@ jobs:
           enable-cache: false
       - name: pip-audit on the synced environment
         run: |
-          uv sync --group docs   # the same install as the python job in checks.yml
+          uv sync --group docs   # the same install as the python job in ci.yml
           make audit

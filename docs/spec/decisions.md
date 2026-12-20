@@ -2277,6 +2277,22 @@ this ledger stands without them.
   navigation is the hidden toctrees in `index.md`, and `docs/_ext/llms_txt.py`
   writes `llms.txt` and `llms-full.txt` from those toctrees. `make docs`,
   `docs_strict` and Read the Docs all run the same `sphinx-build -W`.
+- **D67 (2026-12-20, owner)** — One workflow, one required check. Every
+  pull-request job lives in `.github/workflows/ci.yml` (the former `checks.yml`
+  and `integration.yml`, no job renamed), and its `ci` job runs `if: always()`,
+  needs every other job there and passes only when each of them succeeded, so
+  a skipped or cancelled job fails it. `main`'s ruleset requires `ci`, a name
+  that adding, renaming or splitting jobs never changes; until that ruleset is
+  applied it also requires `pre-commit`, `python`, `unit`, `image` and
+  `dod-live`, which still report. Before, a ruleset could list a check this
+  repository never reports and a PR would wait on it with no error (9 Dec,
+  fixed within the hour). A manual run (`workflow_dispatch`) neither publishes
+  the image nor cancels the push run of the same commit. Evidence:
+  `tests/unit/test_ci_workflow.py` (`needs` equals every other job, no other
+  workflow runs on pull requests). The commit that introduced `ci.yml` names
+  this decision D55 in its subject; D55 here is the tree-bound verdict, and
+  this is D67.
+
 ## Superseded
 
 - ~~D51's refusal of every `uninstall_package` under Fleet space awareness,

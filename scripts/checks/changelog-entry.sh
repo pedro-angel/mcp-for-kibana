@@ -1,5 +1,5 @@
 #!/bin/sh
-# The DoD gate's `changelog_entry` check (D54), also a checks.yml step on PRs.
+# The DoD gate's `changelog_entry` check (D54), also a ci.yml step on PRs.
 #
 # A change that touches anything outside the exemption list below must make
 # CHANGELOG.md gain an entry under `## [Unreleased]`: more entry lines there than

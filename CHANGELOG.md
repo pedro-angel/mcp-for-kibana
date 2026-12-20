@@ -21,6 +21,19 @@ version section.
 
 ### Changed
 
+- **One workflow, one required check: `ci`.** The jobs of `checks.yml` and
+  `integration.yml` now live in `.github/workflows/ci.yml` (with
+  `workflow_dispatch`), no job renamed, and a new `ci` job runs `if: always()`,
+  needs every other job and passes only if all of them succeeded, so `main`'s
+  ruleset can require `ci` alone, a name that does not change when jobs are
+  added or renamed (D67). `tests/unit/test_ci_workflow.py` keeps `needs` complete and no other
+  workflow on pull requests. The release workflow checks the `ci.yml` push run of the tagged
+  commit, and `REVIEW.md` and `AGENTS.md` name the new check. A manual run
+  (`workflow_dispatch`, which now also covers the image job) neither publishes the
+  image nor cancels the push run of the same commit. The uv pin test now
+  also refuses a job-level `UV_VERSION` or `UV_SHA256` and requires
+  `enable-cache: false`.
+
 - **The `otel` extra no longer installs the gRPC exporter.** It pulled
   `opentelemetry-exporter-otlp-proto-grpc` and `grpcio` only because kibana-py's
   import failed without them once the OpenTelemetry SDK was present

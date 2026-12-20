@@ -10,14 +10,18 @@ import re
 from pathlib import Path
 
 _WORKFLOWS = sorted((Path(__file__).resolve().parents[2] / ".github" / "workflows").glob("*.yml"))
-_VERSION = re.compile(r'^  UV_VERSION: "(\d+\.\d+\.\d+)"$', re.MULTILINE)
-_SHA256 = re.compile(r'^  UV_SHA256: "([0-9a-f]{64})"$', re.MULTILINE)
+# At any indent, so a job-level override is counted and refused, not missed.
+_VERSION = re.compile(r'^ *UV_VERSION: "?([^"\n]*)"?$', re.MULTILINE)
+_SHA256 = re.compile(r'^ *UV_SHA256: "?([^"\n]*)"?$', re.MULTILINE)
+_WORKFLOW_VERSION = re.compile(r'^  UV_VERSION: "\d+\.\d+\.\d+"$', re.MULTILINE)
+_WORKFLOW_SHA256 = re.compile(r'^  UV_SHA256: "[0-9a-f]{64}"$', re.MULTILINE)
 _SETUP = re.compile(
     r"uses: astral-sh/setup-uv@[0-9a-f]{40} # v[\d.]+\n"
     r"        with:\n"
     r"          version: \$\{\{ env\.UV_VERSION \}\}\n"
     r"          checksum: \$\{\{ env\.UV_SHA256 \}\}\n"
     r"          require-checksums: true\n"
+    r"          enable-cache: false\n"
 )
 
 
@@ -39,12 +43,16 @@ def test_every_uv_install_is_pinned_and_checksummed():
             continue
         assert len(_SETUP.findall(text)) == installs, (
             f"{path.name}: every astral-sh/setup-uv step takes version: ${{{{ env.UV_VERSION }}}}, "
-            "checksum: ${{ env.UV_SHA256 }} and require-checksums: true"
+            "checksum: ${{ env.UV_SHA256 }}, require-checksums: true and enable-cache: false"
         )
         version, sha = _VERSION.findall(text), _SHA256.findall(text)
         assert len(version) == 1 and len(sha) == 1, (
-            f"{path.name}: set UV_VERSION and UV_SHA256 once in the workflow's env block"
+            f"{path.name}: set UV_VERSION and UV_SHA256 once, in the workflow's env block "
+            "(a job-level override would install another uv)"
+        )
+        assert _WORKFLOW_VERSION.search(text) and _WORKFLOW_SHA256.search(text), (
+            f"{path.name}: UV_VERSION and UV_SHA256 belong in the workflow-level env block"
         )
         pins[path.name] = (version[0], sha[0])
-    assert len(pins) >= 4, pins
+    assert len(pins) >= 3, pins
     assert len(set(pins.values())) == 1, f"the workflows pin different uv builds: {pins}"

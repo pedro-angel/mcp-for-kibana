@@ -80,7 +80,7 @@ def expected_version(
             raise StackVersionError(
                 f"the CI matrix's ES_LOCAL_VERSION={override} is not a Kibana version "
                 f"kibana-py supports ({', '.join(supported)}) — build the matrix from "
-                "kibana.SUPPORTED_VERSIONS (integration.yml's versions job)"
+                "kibana.SUPPORTED_VERSIONS (ci.yml's versions job)"
             )
         return override, "the CI matrix's ES_LOCAL_VERSION"
     if pin not in supported:

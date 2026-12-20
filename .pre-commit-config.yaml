@@ -5,7 +5,7 @@
 #   pipx install pre-commit        # or: brew install pre-commit  |  brew install prek
 #   pre-commit install --install-hooks
 #
-# CI re-runs THIS SAME FILE (.github/workflows/checks.yml), so local hooks and CI can't drift.
+# CI re-runs THIS SAME FILE (.github/workflows/ci.yml), so local hooks and CI can't drift.
 # `default_install_hook_types` is what makes a bare `install` also wire the commit-msg stage.
 
 default_install_hook_types: [pre-commit, commit-msg]
@@ -53,7 +53,7 @@ repos:
       - id: check-no-private-identifiers
       - id: check-commit-trailer
       # Network-dependent, so it sits at the manual stage and never runs at commit time.
-      # A rev bump alone will not execute it — checks.yml invokes it explicitly.
+      # A rev bump alone will not execute it — ci.yml invokes it explicitly.
       - id: check-pin-comments-match
       # The shared cross-repo target vocabulary. The manifest travels with the
       # checker, so this consumes both at a pinned rev and vendors neither —

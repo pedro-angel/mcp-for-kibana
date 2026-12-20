@@ -120,7 +120,7 @@ make dod     # the full Definition-of-Done gate (GO/NO-GO over dod.config)
 - `make audit` — `pip-audit` (dependency CVEs)
 - `make sast` — `bandit` (static security scan of `src/`)
 
-CI (`.github/workflows/checks.yml`) invokes the **same** make targets, so local
+CI (`.github/workflows/ci.yml`) invokes the **same** make targets, so local
 and CI cannot drift. Completion is certified by `make dod`, never self-asserted —
 run it before claiming a change is done.
 

@@ -4,7 +4,7 @@ Threads skip .claude/settings.json hooks, so nothing may depend on
 scripts/cloud-session-start.sh having run: the tool-running make targets install
 the git hooks on first use (but never where `pre-commit install` refuses), every
 script that needs Docker starts it through scripts/docker-up.sh before its first
-docker command, and checks.yml has one stable `unit` check over the Python matrix.
+docker command, and ci.yml has one stable `unit` check over the Python matrix.
 """
 
 import os
@@ -101,9 +101,9 @@ def test_docker_up_is_a_no_op_outside_a_cloud_vm():
 
 
 def test_checks_has_one_stable_unit_check_over_the_python_matrix():
-    workflow = (_ROOT / ".github" / "workflows" / "checks.yml").read_text()
+    workflow = (_ROOT / ".github" / "workflows" / "ci.yml").read_text()
     job = re.search(r"^  [\w-]+:\n    name: unit\n((?:    .*\n|\s*\n)+)", workflow, re.M)
-    assert job, "checks.yml needs a job named `unit` (the main ruleset requires it by name)"
+    assert job, "ci.yml needs a job named `unit` (the main ruleset requires it by name)"
     body = job.group(1)
     assert "if: always()" in body and re.search(r"needs: \[unit\]", body)
     assert '[ "$RESULT" = "success" ]' in body

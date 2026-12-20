@@ -229,7 +229,7 @@ mode enables host/origin protection on loopback binds.
   refusal, Fleet Server and monitoring guards, uninstall once none is left) on an isolated
   stack booted with Fleet's `useSpaceAwareness` feature off; a test that
   branches on the mode fails on a stack in the other one.
-- Every change carries a CHANGELOG entry: `changelog_entry` and a `checks.yml`
+- Every change carries a CHANGELOG entry: `changelog_entry` and a `ci.yml`
   PR step run `scripts/checks/changelog-entry.sh`, which requires a new entry
   under `## [Unreleased]` when non-exempt paths changed since the merge-base
   with `origin/main` (D54).
