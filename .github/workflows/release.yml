@@ -99,6 +99,21 @@ jobs:
         with:
           packages-dir: dist/
 
+  # What a user gets from `pip install mcp-for-kibana==<version>`: the published
+  # files, installed from PyPI into a fresh venv, start a server that lists its
+  # tools. The checks above prove the built wheel; this proves what PyPI serves.
+  verify-pypi:
+    name: Install the release from PyPI
+    needs: publish-pypi
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install from PyPI, start the server, list its tools
+        run: scripts/checks/pypi-smoke.sh "${GITHUB_REF#refs/tags/v}"
+
   # After PyPI, deliberately. A PyPI failure then leaves only a tag — recoverable.
   # The inverse order leaves a public release advertising a package nobody can install.
   publish-github-release:
