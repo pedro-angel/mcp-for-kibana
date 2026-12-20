@@ -2201,7 +2201,8 @@ this ledger stands without them.
 - **D68 (2026-12-20, owner)** — A call that installs a package inside the
   request gets a 60 s timeout; every other call keeps the client's 10 s
   default. `install_package`, and `create_agent_policy` or
-  `update_agent_policy` with `monitoring_enabled` set (Kibana installs or
+  `update_agent_policy` when the resulting policy has monitoring on, whether
+  passed or already stored (the update sends the merged policy; Kibana installs or
   upgrades `elastic_agent` first), go through the same client with
   `options(request_timeout=60)` (`SLOW_INSTALL_TIMEOUT_S` in the adapter).
   Measured: `elastic_agent` took 10.9 s on 9.4.9 (D65) and 9.1 s on 9.5.6,

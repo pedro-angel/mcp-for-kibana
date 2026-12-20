@@ -211,7 +211,7 @@ _TIMEOUT_GUIDANCE = (
 # A package install runs inside one Kibana request, and so does an agent policy
 # create or update with monitoring on (Kibana installs or upgrades elastic_agent
 # first). elastic_agent took 10.9 s on 9.4.9 and 9.1 s on 9.5.6 against the
-# client's 10 s default, so these calls get over five times the largest seen (D51).
+# client's 10 s default, so these calls get over five times the largest seen (D68; measured under D51, D65).
 SLOW_INSTALL_TIMEOUT_S = 60.0
 
 
@@ -4073,7 +4073,7 @@ class KibanaPyGateway:
 
     def _slow_install_client(self) -> Any:
         """The client for a call that installs a package inside the request:
-        the same client with SLOW_INSTALL_TIMEOUT_S (D51). The fleet tools take
+        the same client with SLOW_INSTALL_TIMEOUT_S (D68). The fleet tools take
         no `space`, so their client is the root one; any other client (a test
         fake, a space-scoped one) is returned unchanged."""
         if isinstance(self._client, kibana.Kibana):
