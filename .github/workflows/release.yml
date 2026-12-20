@@ -104,6 +104,7 @@ jobs:
     name: Install the release from PyPI
     needs: publish-pypi
     runs-on: ubuntu-latest
+    timeout-minutes: 15   # 10 install attempts 30 s apart, then the server; a hang fails here
     permissions:
       contents: read
     steps:
