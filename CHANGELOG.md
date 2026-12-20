@@ -10,6 +10,16 @@ version section.
 
 ## [Unreleased]
 
+### Changed
+
+- **The `otel` extra no longer installs the gRPC exporter.** It pulled
+  `opentelemetry-exporter-otlp-proto-grpc` and `grpcio` only because kibana-py's
+  import failed without them once the OpenTelemetry SDK was present
+  (pedro-angel/kibana-py#68). kibana-py guards that import since 0.6.2; on 0.10.1 a
+  fresh venv with the SDK and the HTTP exporter only imports `kibana` and the
+  server. The dev group drops it too, and a unit test imports `kibana` and the server with
+  the SDK present and gRPC blocked.
+
 ## [0.7.0] - 2026-12-19
 
 ### Added

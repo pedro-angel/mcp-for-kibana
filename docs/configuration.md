@@ -409,13 +409,9 @@ puts none in the MCP request `_meta`; its child processes inherit only a
 the server takes that variable as the parent of all its spans, so they land in
 the caller's trace.
 
-The `otel` extra also pulls the OTLP **gRPC** exporter — not for our export (we
-use HTTP) but because kibana-py 0.4.2's observability import requires it once the
-OpenTelemetry SDK is present. **Caveat:** if `opentelemetry-sdk` ends up installed
-*without* that gRPC exporter (e.g. dragged in by an unrelated package), kibana-py's
-import breaks and the server fails to start *even with OTEL disabled*. Install the
-`otel` extra (which bundles both) rather than the bare SDK, and be aware of this
-when adding OpenTelemetry to an existing environment.
+The `otel` extra installs the OpenTelemetry SDK and the OTLP/HTTP exporter, nothing
+else: the server exports over HTTP, and kibana-py (0.6.2 and later) starts without
+the gRPC exporter when the SDK is present.
 
 See [Deployment](deployment.md#per-request-auth-model) for the request-flow
 picture of this.
