@@ -54,6 +54,13 @@ version section.
   client's 10 s timeout; `elastic_agent` took 10.9 s on 9.4.9 and 9.1 s on 9.5.6.
   Those calls now wait up to 60 s; every other call keeps 10 s (D68).
 
+- **OpenTelemetry 1.46.2, mypy 2.5.0 and other tool bumps.** `uv.lock` moves
+  opentelemetry-sdk and opentelemetry-exporter-otlp-proto-http (the `otel` extra)
+  from 1.46.1 to 1.46.2, and the development tools ruff 0.17.7 to 0.17.8, mypy
+  2.4.1 to 2.5.0, import-linter 2.17 to 2.18 and myst-parser 5.2.0 to 5.2.1 (from
+  Dependabot PR 76). The Docker image's runtime packages move with them:
+  opentelemetry-api 1.46.2 and markdown-it-py 4.4.0, both through fastmcp.
+
 ### Fixed
 
 - **Dependabot can match kibana-py to `uv.lock`.** Dependabot's uv parser names a
