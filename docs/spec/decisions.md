@@ -2320,8 +2320,9 @@ this ledger stands without them.
   `pull_request` run: a manual run on a PR's branch reports its `ci` on the PR
   head, and a skip accepted there would let a merge pass unreviewed. Residual: a PR
   runs its own copy of `ci.yml`, so a change to the review's parts is a
-  review-rule change the maintainer approves (`AGENTS.md`), and a branch pushed
-  to this repository could change the job before anyone reads it. Workflow files
+  review-rule change the maintainer approves (`AGENTS.md`). That approval
+  guards the merge, not the token: whoever can push a branch here can read any
+  repository secret by pushing a workflow that uses it. Workflow files
   are audited by zizmor, a pinned pre-commit hook that also runs in the
   `pre-commit` job; an ignored finding says why on its line. Evidence:
   `tests/unit/test_ci_workflow.py`.
