@@ -12,6 +12,17 @@ version section.
 
 ### Added
 
+- **Every pull request is reviewed in CI, and `ci` requires it.** Two new jobs in
+  `ci.yml`: `PR review` runs the read-only reviewer on the PR head, with the rules
+  of `main` and no code from the PR, and `PR review verdict` posts its report as
+  one comment and fails on a 🔴. Drafts and PRs from forks fail the review, and so
+  `ci` (D69).
+- **zizmor audits the workflows.** The scanner runs as a pre-commit hook and in
+  CI. Its first findings are fixed: no checkout leaves the job's token in
+  `.git/config`, the image push reads its values from environment variables
+  instead of templates, and Dependabot waits 7 days before it proposes a new
+  release (security updates do not wait).
+
 - **The release installs itself from PyPI.** `release.yml` validated the tag and
   the built wheel but never installed what it published. Its new `verify-pypi` job
   runs `scripts/checks/pypi-smoke.sh <version>` after the publish: a fresh venv,

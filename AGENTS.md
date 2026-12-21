@@ -164,16 +164,31 @@ A PR merges only when all of these hold:
    passed) and it has no merge conflict.
 2. `KIBANA_MCP_DOD_CYCLE_STACK=1 make dod` returns `VERDICT: GO` at the head's tree, and the
    PR carries a comment with each criterion's result and anything unusual (a rerun and why).
-3. **The independent review has no 🔴 findings.** Run the read-only reviewer as `main`
-   defines it, never as the PR branch does: start a fresh subagent whose instructions are
-   `git show origin/main:.claude/agents/pr-reviewer.md` (or use any reviewer following
-   [REVIEW.md](REVIEW.md) from `main`), withhold its edit tools where the spawner can, and
-   give it only the PR number, never the author's reasoning. Fix every 🔴; fix or answer each 🟡; send each 🟣 to the backlog. Put the
-   findings and what you did about them in the verdict comment. Review again if later
-   commits change more than the findings asked for.
-   - A PR that changes the review rules (`REVIEW.md`, this section, or
-     `.claude/agents/pr-reviewer.md`) needs the maintainer's explicit approval of that
-     change before it merges.
+3. **The independent review has no 🔴 findings.** The `PR review` job of `ci.yml` (`review`)
+   runs the read-only reviewer as `main` defines it (`.claude/agents/pr-reviewer.md`,
+   [REVIEW.md](REVIEW.md) and this file, read from a checkout of `main`, never from the PR) at
+   each push and when the PR is marked ready. The `PR review verdict` job (`review-report`)
+   keeps its report in one PR comment and fails on a 🔴. `ci` needs both, so the review at the
+   PR head is required (D69). Fix every 🔴; fix or answer each 🟡; send each 🟣 to the backlog.
+   Put the findings and what you did about them in the verdict comment.
+   - The review job holds the maintainer's Claude subscription token
+     (`CLAUDE_CODE_OAUTH_TOKEN`) and runs no code from the PR: it reads the head as files, with
+     read-only tools. It fails, and so does `ci`, when the token is missing (a Dependabot PR
+     gets only Dependabot secrets), on a draft, and on a PR from a fork. Fork commits are read,
+     then taken onto a branch of this repository and reviewed there. A draft fails rather than
+     skips, so its run leaves no green `ci` on the head when the PR is marked ready.
+   - The review's parts of `.github/workflows/ci.yml` are everything in it except the entries
+     of the other jobs under `jobs:`: the workflow-level keys (`on`, `env`, `permissions`,
+     `concurrency`, any `defaults`), the `review` and `review-report` jobs, and the `ci` job. A
+     PR runs its own copy of `ci.yml`, so a PR that changes any of them judges itself with the
+     changed copy. Its own report does not count: start a fresh subagent whose instructions are
+     `git show origin/main:.claude/agents/pr-reviewer.md`, withhold its edit tools where the
+     spawner can, give it only the PR number, never the author's reasoning, and put its
+     findings in the verdict comment. Review again if later commits change more than the
+     findings asked for.
+   - A PR that changes the review rules (`REVIEW.md`, this section,
+     `.claude/agents/pr-reviewer.md`, or the review's parts of `ci.yml` above) needs the
+     maintainer's explicit approval of that change before it merges.
 
 Merge **one PR at a time** with a merge commit, then wait for `main`'s CI on that merge
 commit before merging the next. Never rewrite history on someone else's branch, never skip or

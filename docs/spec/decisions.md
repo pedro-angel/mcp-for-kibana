@@ -2308,6 +2308,23 @@ this ledger stands without them.
   workflow runs on pull requests). The commit that introduced `ci.yml` names
   this decision D55 in its subject; D55 here is the tree-bound verdict, and
   this is D67.
+- **D69 (2026-12-21, owner)** — The independent review of every pull request runs
+  in CI and is required. `ci.yml`'s `review` job runs the read-only reviewer on
+  the head with the rules of `main`; `review-report` posts its report as one PR
+  comment and fails on a 🔴; `ci` needs both. The job holds the maintainer's
+  Claude subscription token, so it runs no code from the PR, for this
+  repository's branches as for forks: it reads the head as exported files, with
+  read-only tools, two exact GitHub endpoints and no comments or reviews. It
+  fails closed on a missing token, a fork, a draft or a report containing the
+  token. `ci` accepts the two jobs' skip only on `main` and never for a
+  `pull_request` run: a manual run on a PR's branch reports its `ci` on the PR
+  head, and a skip accepted there would let a merge pass unreviewed. Residual: a PR
+  runs its own copy of `ci.yml`, so a change to the review's parts is a
+  review-rule change the maintainer approves (`AGENTS.md`), and a branch pushed
+  to this repository could change the job before anyone reads it. Workflow files
+  are audited by zizmor, a pinned pre-commit hook that also runs in the
+  `pre-commit` job; an ignored finding says why on its line. Evidence:
+  `tests/unit/test_ci_workflow.py`.
 
 ## Superseded
 

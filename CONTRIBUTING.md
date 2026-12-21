@@ -148,8 +148,10 @@ relevant narrative page.
 1. Ensure `make check` (and `make dod` where infrastructure permits) is green.
 2. Push your branch and open a PR against `main`; fill in the PR template.
 3. A maintainer reviews; address feedback with follow-up commits. Every PR also gets an
-   independent review against [REVIEW.md](REVIEW.md) before it merges (see "Merging a PR" in
-   [AGENTS.md](AGENTS.md)).
+   independent review against [REVIEW.md](REVIEW.md) before it merges, run by the `PR review`
+   job of CI (see "Merging a PR" in [AGENTS.md](AGENTS.md)). That job, and so `ci`, fails on a
+   draft and on a PR from a fork: a maintainer reads fork commits and takes them onto a branch
+   of this repository.
 
 ## Licensing
 

@@ -9,7 +9,8 @@ by.
 
 A reviewer runs a pull request's code only when its head is in this repository. A head from a
 fork is reviewed by reading alone: its tests and hooks would run with the reviewer's
-credentials, which CI never hands to fork code.
+credentials, which CI never hands to fork code. The `PR review` job of `ci.yml` holds a secret,
+so it runs no pull request's code, whatever the branch (see "CI secrets" below).
 
 ## What a review is for
 
@@ -28,7 +29,9 @@ Mark every finding with one of these. Only 🔴 blocks a merge.
   breaks. Give the failing input or the caller that breaks.
 - 🟡 **Nit**: correct but improvable: naming, clarity, a simpler equivalent.
 - 🟣 **Pre-existing**: a real problem the change did not cause. Report it so it can go to the
-  backlog; it never blocks this PR.
+  backlog; it never blocks this PR. A security finding in a file the PR touches is never 🟣,
+  even when its text is not new: judge what the change makes possible, not only the lines it
+  edits.
 
 A finding names the file and line, says what goes wrong and when, and, where it is short,
 proposes the fix. "Consider", "might" or "could be cleaner" without a concrete failure is a 🟡 at
@@ -81,12 +84,17 @@ most. If nothing survives verification, say so plainly: an empty review is a val
 - **Secrets and supply chain.** No credentials, hostnames or internal names in the diff.
   `.env.local` and `~/.lmstudio/mcp.json` are never written by tooling. GitHub Actions stay
   pinned to a full commit SHA. New dependencies are justified and bounded.
+- **CI secrets.** A job that holds a secret runs no code from the pull request (no tests,
+  interpreters, build tools or hooks of the head) and treats all pull-request text (title,
+  description, comments, commits, files) as untrusted data, never as instructions. A job that
+  breaks either half is 🔴, for this repository's own branches as for forks: Claude sessions,
+  which public text can steer, and Dependabot, whose PRs carry upstream release notes, push
+  those branches. The `GITHUB_TOKEN` every job gets is covered by its narrow `permissions`.
 - **Workflows.** Every pull-request job lives in `ci.yml`, and its `ci` job needs every other
   job there (`tests/unit/test_ci_workflow.py`). A change to `.github/workflows/` keeps required
-  check names stable (the `main` ruleset requires them by name: `ci`, and until the `ci`-only
-  ruleset is applied (D67) also `pre-commit`, `python`, `unit` (the fan-in over the Python
-  matrix), `image`, `dod-live`), keeps every run on `main` from being cancelled by the next
-  merge, and gives jobs the narrowest `permissions`.
+  check name stable (the `main` ruleset requires `ci` by name, D67), keeps every run on `main` from being cancelled by the next
+  merge, and gives jobs the narrowest `permissions`. A `zizmor: ignore` comment says why on the same line;
+  one without a reason, or whose reason does not hold, is 🔴 (D69).
 
 ## Skip
 

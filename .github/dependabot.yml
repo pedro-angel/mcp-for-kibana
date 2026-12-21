@@ -1,4 +1,6 @@
 version: 2
+# cooldown: a version update waits until the release is 7 days old, time for a bad or
+# hijacked release to be withdrawn. Security updates ignore it.
 updates:
   # Keep the SHA-pinned GitHub Actions fresh. Bot commits are exempted from the
   # provenance-trailer check in .github/workflows/ci.yml so these PRs pass CI.
@@ -6,6 +8,8 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: "ci"
     labels:
@@ -28,6 +32,8 @@ updates:
     directory: "/docker"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: "build"
     labels:
@@ -43,6 +49,8 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: "build"
     labels:
@@ -60,6 +68,8 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: "ci"
     groups:
