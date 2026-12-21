@@ -15,8 +15,8 @@ version section.
 - **Every pull request is reviewed in CI, and `ci` requires it.** Two new jobs in
   `ci.yml`: `PR review` runs the read-only reviewer on the PR head, with the rules
   of `main` and no code from the PR, and `PR review verdict` posts its report as
-  one comment and fails on a 🔴. Drafts and PRs from forks fail the review, and so
-  `ci` (D69).
+  one comment and fails on a 🔴. Drafts, PRs from forks and PRs to a branch other
+  than `main` fail the review, and so `ci` (D69).
 - **zizmor audits the workflows.** The scanner runs as a pre-commit hook and in
   CI. Its first findings are fixed: no checkout leaves the job's token in
   `.git/config`, the image push reads its values from environment variables

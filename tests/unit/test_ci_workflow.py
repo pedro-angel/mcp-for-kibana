@@ -8,7 +8,9 @@ skipped, and only on main, where there is no pull request (D69).
 """
 
 import json
+import os
 import re
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -40,10 +42,11 @@ def test_ci_always_runs_and_passes_only_on_all_success():
 
 def _ci_passes(event="pull_request", ref="refs/pull/1/merge", **results) -> bool:
     """Run the `ci` job's own script on these job results (every other job succeeded)."""
+    assert shutil.which("jq"), "install jq: the `ci` job's script, run here, uses it"
     ci = _workflow()["jobs"]["ci"]
     needs = {job: {"result": "success"} for job in ci["needs"]}
     needs |= {job.replace("_", "-"): {"result": result} for job, result in results.items()}
-    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin"}
+    env = {"PATH": os.environ["PATH"]}
     env |= {"NEEDS": json.dumps(needs), "EVENT": event, "REF": ref}
     run = ["bash", "-eo", "pipefail", "-c", ci["steps"][0]["run"]]
     return subprocess.run(run, env=env, capture_output=True).returncode == 0
@@ -173,17 +176,18 @@ def test_review_job_reads_the_rules_from_main():
     assert checkout["with"]["persist-credentials"] is False
 
 
-def test_review_job_fails_closed_on_fork_missing_token_or_draft():
+def test_review_job_fails_closed_on_fork_other_base_missing_token_or_draft():
     # A draft must fail, not skip: a green `ci` from a draft run would be the only `ci`
     # check on the head until the ready_for_review run reaches its `ci` job.
     gate = _steps("review")[0]["run"]
     assert 'if [ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]' in gate
     assert 'if [ -z "$TOKEN" ]' in gate
     assert 'if [ "$DRAFT" = "true" ]' in gate
-    assert gate.count("exit 1") == 3
+    assert 'if [ "$BASE_REF" != "$MAIN" ]' in gate
+    assert gate.count("exit 1") == 4
 
 
-def test_review_jobs_skip_only_on_push_and_run_when_marked_ready():
+def test_review_jobs_run_only_on_pull_requests_and_run_when_marked_ready():
     assert _workflow()["jobs"]["review"]["if"] == "github.event_name == 'pull_request'"
     assert _workflow()["jobs"]["review-report"]["if"] == "github.event_name == 'pull_request'"
     on = _workflow()[True]
@@ -298,9 +302,8 @@ def test_no_other_job_holds_a_personal_secret():
     # job's own GITHUB_TOKEN, narrowed by `permissions` (REVIEW.md, "CI secrets").
     for name, job in _workflow()["jobs"].items():
         if name != "review":
-            named = set(re.findall(r"secrets[.\[]\W*(\w+)", yaml.safe_dump(job)))
-            assert named <= {"GITHUB_TOKEN"}, f"{name} reads {named}"
-            assert "secrets: inherit" not in yaml.safe_dump(job), name
+            others = re.findall(r"\bsecrets\b(?!\.GITHUB_TOKEN\b).*", yaml.safe_dump(job))
+            assert not others, f"{name} reads {others}"
 
 
 def test_zizmor_audits_the_workflows_at_a_pinned_tag_and_every_ignore_says_why():

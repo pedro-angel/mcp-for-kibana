@@ -174,7 +174,8 @@ A PR merges only when all of these hold:
    - The review job holds the maintainer's Claude subscription token
      (`CLAUDE_CODE_OAUTH_TOKEN`) and runs no code from the PR: it reads the head as files, with
      read-only tools. It fails, and so does `ci`, when the token is missing (a Dependabot PR
-     gets only Dependabot secrets), on a draft, and on a PR from a fork. Fork commits are read,
+     gets only Dependabot secrets), on a draft, on a PR to a branch other than `main` (after
+     retargeting it, push or close and reopen it), and on a PR from a fork. Fork commits are read,
      then taken onto a branch of this repository and reviewed there. A draft fails rather than
      skips, so its run leaves no green `ci` on the head when the PR is marked ready.
    - The review's parts of `.github/workflows/ci.yml` are everything in it except the entries

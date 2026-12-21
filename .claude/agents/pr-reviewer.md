@@ -50,8 +50,9 @@ You get a PR number or a branch name. Nothing else is needed.
    `env -u GITHUB_TOKEN -u GH_TOKEN PYTHONSAFEPATH=1 PYTHONPATH=<scratch>/src <repo>/.venv/bin/python -c ...`
    or `env -u GITHUB_TOKEN -u GH_TOKEN PYTHONPATH=<scratch>/src <repo>/.venv/bin/pytest <one test> -q -p no:cacheprovider`,
    with `<scratch>` as the working directory (the export has no `.venv` of its own). Drop
-   what you cannot substantiate. In CI's `PR review` job, which holds a secret, run nothing
-   at all, whoever pushed the head: its prompt says where the head is exported to read. Do not re-report what CI or `make dod` already prove.
+   what you cannot substantiate. Do not re-report what CI or `make dod` already prove. In
+   CI's `PR review` job, which holds a secret, run nothing at all, whoever pushed the head:
+   its prompt says where the head is exported to read.
 6. Never modify the working tree, branches, the PR or GitHub: no edits, checkouts, commits,
    pushes, comments, labels, approvals or merges. The scratch export is the only thing you
    create. If a check would need a change, describe it instead.

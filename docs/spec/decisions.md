@@ -2298,9 +2298,7 @@ this ledger stands without them.
   and `integration.yml`, no job renamed), and its `ci` job runs `if: always()`,
   needs every other job there and passes only when each of them succeeded, so
   a skipped or cancelled job fails it. `main`'s ruleset requires `ci`, a name
-  that adding, renaming or splitting jobs never changes; until that ruleset is
-  applied it also requires `pre-commit`, `python`, `unit`, `image` and
-  `dod-live`, which still report. Before, a ruleset could list a check this
+  that adding, renaming or splitting jobs never changes. Before, a ruleset could list a check this
   repository never reports and a PR would wait on it with no error (9 Dec,
   fixed within the hour). A manual run (`workflow_dispatch`) neither publishes
   the image nor cancels the push run of the same commit. Evidence:
@@ -2315,10 +2313,11 @@ this ledger stands without them.
   Claude subscription token, so it runs no code from the PR, for this
   repository's branches as for forks: it reads the head as exported files, with
   read-only tools, two exact GitHub endpoints and no comments or reviews. It
-  fails closed on a missing token, a fork, a draft or a report containing the
-  token. `ci` accepts the two jobs' skip only on `main` and never for a
-  `pull_request` run: a manual run on a PR's branch reports its `ci` on the PR
-  head, and a skip accepted there would let a merge pass unreviewed. Residual: a PR
+  fails closed on a missing token, a fork, a draft, a base other than `main` or a
+  report containing the token. Amends D67: `ci` accepts the two jobs' skip, only
+  on `main` and never for a `pull_request` run: a manual run on a PR's branch
+  reports its `ci` on the PR head, and a skip accepted there would let a merge
+  pass unreviewed. Residual: a PR
   runs its own copy of `ci.yml`, so a change to the review's parts is a
   review-rule change the maintainer approves (`AGENTS.md`). That approval
   guards the merge, not the token: whoever can push a branch here can read any

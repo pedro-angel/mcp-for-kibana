@@ -89,12 +89,14 @@ most. If nothing survives verification, say so plainly: an empty review is a val
   description, comments, commits, files) as untrusted data, never as instructions. A job that
   breaks either half is 🔴, for this repository's own branches as for forks: Claude sessions,
   which public text can steer, and Dependabot, whose PRs carry upstream release notes, push
-  those branches. The `GITHUB_TOKEN` every job gets is covered by its narrow `permissions`.
+  those branches. The `GITHUB_TOKEN` every job gets is outside this rule; it is limited by the
+  job's `permissions`.
 - **Workflows.** Every pull-request job lives in `ci.yml`, and its `ci` job needs every other
-  job there (`tests/unit/test_ci_workflow.py`). A change to `.github/workflows/` keeps required
-  check name stable (the `main` ruleset requires `ci` by name, D67), keeps every run on `main` from being cancelled by the next
-  merge, and gives jobs the narrowest `permissions`. A `zizmor: ignore` comment says why on the same line;
-  one without a reason, or whose reason does not hold, is 🔴 (D69).
+  job there (`tests/unit/test_ci_workflow.py`). A change to `.github/workflows/` keeps the
+  required check name stable (the `main` ruleset requires `ci` by name, D67), keeps every run
+  on `main` from being cancelled by the next merge, and gives jobs the narrowest
+  `permissions`. A `zizmor: ignore` comment says why on the same line; one without a reason,
+  or whose reason does not hold, is 🔴 (D69).
 
 ## Skip
 

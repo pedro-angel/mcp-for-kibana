@@ -29,6 +29,7 @@ participating, you are expected to uphold these standards.
 - **[uv](https://docs.astral.sh/uv/)** for dependency and environment management
 - **Docker** (with Compose) to run the local Elastic stack for contract/e2e tests
 - **git**
+- **jq** (a unit test runs the CI gate's script, which uses it)
 
 ## Development Setup
 
