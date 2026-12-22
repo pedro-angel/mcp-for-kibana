@@ -85,9 +85,12 @@ version section.
   Sphinx that accepts docutils 0.23 needs Python 3.13. The `docs` dependency group
   now requires Python 3.13 (`[tool.uv.dependency-groups]`), which leaves one of
   each, docutils 0.23.2 (GHSA-c3cf-rq9c-2hg9 and GHSA-v94f-35v7-v735 are fixed in
-  0.23.1) and Sphinx 9.2.0. Only `make setup` and `make docs` are affected: uv picks
-  or downloads a 3.13+ interpreter for them. The package installs neither
-  dependency and still supports Python 3.12.
+  0.23.1) and Sphinx 9.2.0. Everything that installs the group is affected
+  (`make setup`, `make docs`, `make docs-serve`, `make check`, `make dod`, the CI
+  `python` job, the daily audit, Read the Docs): uv picks or downloads a 3.13+
+  interpreter for it, replaces a 3.12 `.venv`, and refuses an explicit
+  `UV_PYTHON=3.12`. The Read the Docs build moves to Python 3.13. The package
+  installs neither dependency and still supports Python 3.12.
 
 ## [0.7.0] - 2026-12-19
 
