@@ -93,6 +93,13 @@ docs = [
     "sphinx-autobuild>=2025.8.25",
 ]
 
+# The docs toolchain needs Python 3.13: every Sphinx that accepts a current
+# docutils (0.23) does. Without this line uv also locks an older Sphinx and
+# docutils for 3.12. It limits the docs group only; the package's floor stays
+# 3.12, and uv picks or downloads a 3.13+ interpreter for `--group docs`.
+[tool.uv.dependency-groups]
+docs = { requires-python = ">=3.13" }
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"

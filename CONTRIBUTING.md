@@ -25,7 +25,9 @@ participating, you are expected to uphold these standards.
 
 ## Prerequisites
 
-- **Python 3.12+** (the true floor; CI runs 3.12–3.15)
+- **Python 3.12+** (the true floor; CI runs 3.12–3.15);
+  the docs toolchain, which `make setup` also installs, needs 3.13+; uv finds or
+  downloads one
 - **[uv](https://docs.astral.sh/uv/)** for dependency and environment management
 - **Docker** (with Compose) to run the local Elastic stack for contract/e2e tests
 - **git**
