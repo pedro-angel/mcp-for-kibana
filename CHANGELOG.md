@@ -80,6 +80,15 @@ version section.
   `tests/unit/test_workflows_pin_uv.py` keeps the workflows on one pin and refuses
   a download piped into a shell.
 
+- **The docs toolchain locks docutils 0.23.2 on every Python.** `uv.lock` held a
+  second docutils (0.22.4) and Sphinx (9.1.1) for Python 3.12, because the first
+  Sphinx that accepts docutils 0.23 needs Python 3.13. The `docs` dependency group
+  now requires Python 3.13 (`[tool.uv.dependency-groups]`), which leaves one of
+  each, docutils 0.23.2 (GHSA-c3cf-rq9c-2hg9 and GHSA-v94f-35v7-v735 are fixed in
+  0.23.1) and Sphinx 9.2.0. Only `make setup` and `make docs` are affected: uv picks
+  or downloads a 3.13+ interpreter for them. The package installs neither
+  dependency and still supports Python 3.12.
+
 ## [0.7.0] - 2026-12-19
 
 ### Added
