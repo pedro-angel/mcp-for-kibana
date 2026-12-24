@@ -103,8 +103,8 @@ most. If nothing survives verification, say so plainly: an empty review is a val
   private vulnerability reporting and a draft security advisory, not a public PR; a weakness
   in CI, workflows or process gets an ordinary PR with neutral text (`AGENTS.md`, "Public
   text and security issues"). A finding about a weakness that is still open, or about who can
-  reach a secret, is marked `(not public)`, and a public summary leaves it out entirely: no
-  file, severity, count or note.
+  reach a secret, is marked `(not public)`, and no public text mentions it: no file,
+  severity, count or note. The public review comment never holds findings.
 
 ## Skip
 

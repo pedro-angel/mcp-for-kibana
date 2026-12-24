@@ -187,23 +187,19 @@ A PR merges only when all of these hold:
    - The reviewer's report lists every changed file it read in full. The review session
      accepts a CLEAR only when a command finds that list equal to the list of changed files;
      otherwise it runs the reviewer again.
-   - On a CLEAR, the review session posts one PR comment: this `Checked:` line, word for word
-     in every summary, so the summary never shows whether a finding was left out:
+   - On a CLEAR, the review session posts one PR comment that holds exactly this line and,
+     alone on its last line before the footer Claude Code adds, the marker
+     `<!-- independent-review: CLEAR <full head sha> -->`. It never holds findings. The line:
 
      > Checked: the diff against `main`, every changed file in full with its callers and
      > tests, and every check in `REVIEW.md`, read from `main`.
 
-     then the 🟡 and 🟣 findings that may be public (see "Public text and security issues"
-     below), and, alone on its last line before the footer Claude Code adds, the marker
-     `<!-- independent-review: CLEAR <full head sha> -->`. Before posting, commands, not a
-     reading, check that each public finding names only files the PR changes and quotes only
-     its diff, and that the comment holds no secret value of the session; without that check
-     the comment holds only the `Checked:` line and the marker. Once that commit's CI run has
-     ended (failed jobs can be re-run only then), it re-runs the run's failed jobs; re-running
-     `review-gate` alone also re-runs `ci`. On BLOCKING it posts nothing on the PR and reports
-     the findings to the author. In both cases it keeps the full report privately, one file
-     per run, and sends it to the author of the change, so no finding left out of the public
-     comment is lost. If an earlier review of the same head left a CLEAR comment, a later
+     Before posting, a command compares the comment with that exact text. Once that commit's
+     CI run has ended (failed jobs can be re-run only then), it re-runs the run's failed jobs;
+     re-running `review-gate` alone also re-runs `ci`. On BLOCKING it posts nothing on the PR
+     and reports the findings to the author. In both cases it keeps the full report privately,
+     one file per run, and sends it to the author of the change, because the public comment
+     never holds findings. If an earlier review of the same head left a CLEAR comment, a later
      BLOCKING review deletes that comment, or edits its marker out, and then re-runs that
      head's `review-gate` job (`POST repos/<owner>/<repo>/actions/jobs/<job id>/rerun`, which
      also re-runs `ci`), because a check keeps its result until it runs again. If the re-run
@@ -255,6 +251,7 @@ Security issues are handled by where they live:
 - **In CI, workflows or the development process:** an ordinary pull request through this merge
   gate, with neutral text, for example "the release workflow pins the version of its build
   tools".
-- A public review summary leaves out any finding about an open weakness entirely: no file,
-  severity, count or note that something was left out. While such a finding blocks a commit,
-  nothing public is posted about the review of that commit.
+- The public review comment never holds findings (step 3 of "Merging a PR"), and no other
+  public text mentions one about an open weakness: no file, severity, count or note that
+  something was left out. While such a finding blocks a commit, nothing public is posted about
+  the review of that commit.

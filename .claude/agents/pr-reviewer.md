@@ -75,5 +75,4 @@ with the list of changed files, and runs the review again when they differ.
 
 List 🔴 first. With no findings, write `Findings: none` and `Verdict: CLEAR`. Mark a finding
 about a weakness that is still open, or about who can reach a secret, with `(not public)` at
-the end of its line: the session that publishes the summary leaves such findings out of
-anything it posts.
+the end of its line. Your report is private: the public review comment never holds findings.
