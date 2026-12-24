@@ -2306,8 +2306,8 @@ this ledger stands without them.
   workflow runs on pull requests). The commit that introduced `ci.yml` names
   this decision D55 in its subject; D55 here is the tree-bound verdict, and
   this is D67.
-- **D69 (2026-12-24, owner)** — The independent review of every pull request is
-  part of `ci`. The review runs outside CI, in a session separate from the
+- **D69 (2026-12-24, owner)** — Every pull request gets an independent review,
+  and `ci` checks for its CLEAR marker. The review runs outside CI, in a session separate from the
   author's, with the rules of `main` and a reviewer that only reads files; on a
   CLEAR it posts one PR comment ending in a marker for the full head commit.
   `ci.yml`'s `review-gate` job passes only when `pedro-angel` posted that marker,

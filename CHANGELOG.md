@@ -12,10 +12,12 @@ version section.
 
 ### Added
 
-- **`ci` requires the independent review.** A new `review-gate` job in `ci.yml`
-  passes only when the review of the PR's exact head commit is CLEAR, so every
-  push needs a new review. `AGENTS.md` and `REVIEW.md` describe the review and
-  add rules for CI secrets, public text and security issues (D69).
+- **`ci` checks for the independent review's CLEAR comment.** A new
+  `review-gate` job in `ci.yml` passes only when `pedro-angel` posted, through
+  the Claude GitHub App, a comment ending in a CLEAR marker for the PR's exact
+  head commit, so every push needs a new one. `AGENTS.md` and `REVIEW.md`
+  describe the review and add rules for CI secrets, public text and security
+  issues (D69).
 - **zizmor audits the workflows.** The scanner runs as a pre-commit hook and in
   CI. Its first findings are fixed: checkouts do not persist the job's token,
   the image push reads its values from environment variables instead of

@@ -171,10 +171,8 @@ jobs:
           uv sync            # dev is uv's default group -> pytest + pytest-cov
           make test          # same recipe humans run; gate reads fail_under from pyproject
 
-  # The one check the main ruleset needs from the matrix above. Required checks that name a
-  # Python version (`unit (3.12)` ...) need a ruleset edit on every version bump, or every PR
-  # stays blocked on a check that never reports. This job's name never changes; it passes
-  # only when every matrix leg passed. The per-version jobs still report.
+  # One result for the matrix above, under a name that no version bump changes. It passes
+  # only when every matrix leg passed. `ci` needs it; the per-version jobs still report.
   unit-all:
     name: unit
     if: always()

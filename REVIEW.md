@@ -6,8 +6,9 @@ this file by name. The project rules it builds on are in `AGENTS.md` and the reg
 under `docs/spec/`; read `AGENTS.md` first. Reviewers read both files from `main`, never from the
 pull request itself, so a change cannot alter the rules it is judged by.
 
-The reviewer agent reads the head as files and runs nothing (`AGENTS.md`, "Merging a PR",
-step 3); CI runs the tests. Any other reviewer reviews a head from a fork by reading alone too.
+The reviewer agent reads the head as files, lists every changed file it read in full, and runs
+nothing (`AGENTS.md`, "Merging a PR", step 3); CI runs the tests. Any other reviewer reviews a
+head from a fork by reading alone too.
 
 ## What a review is for
 

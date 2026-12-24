@@ -167,21 +167,26 @@ A PR merges only when all of these hold:
 3. **The independent review has no 🔴 findings on the PR head.** It runs outside CI, in a
    session separate from the one that wrote the change, which never reviews its own work.
    - The review session works in a checkout of `main` and exports the PR head as plain files,
-     with the diff against `main`, the list of changed files, the commit messages, the branch
-     name and the PR title and description. The export writes every tracked file of the head
-     through a scratch index (`git read-tree` and `git checkout-index`), never `git archive`,
-     whose `export-ignore` in the head's `.gitattributes` could hide files. It runs
-     `checkout-index` as `git --attr-source=<empty tree> checkout-index`, where the empty tree
-     is `git hash-object -t tree /dev/null`, so no attribute of the head (such as
-     `working-tree-encoding`) changes the exported bytes. It deletes symlinks, and renames the
-     head's Claude configuration (`.claude/`, `.mcp.json`, Claude's memory files) so that
-     nothing in the export configures a session. It starts the reviewer as a subagent whose
-     instructions are `main`'s `.claude/agents/pr-reviewer.md` and whose tools are Read, Grep
-     and Glob only, and gives it only the PR number, the head commit and those paths, never
-     the author's reasoning. The reviewer reads only the export, the checkout of `main` and
-     those change files. No code from the pull request runs in the review; CI's other jobs run
-     the tests. The rules come from `main`, never from the PR, so a PR that changes them is
-     judged by the old ones.
+     with the merge-base diff against `main` (`git diff main...<head>`), the list of files
+     that diff changes, the commit messages, the branch name and the PR title and description.
+     The export writes every tracked file of the head through a scratch index (`git read-tree`
+     and `git checkout-index`), never `git archive`, whose `export-ignore` in the head's
+     `.gitattributes` could hide files. It runs `checkout-index` as `git --attr-source=<empty
+     tree> checkout-index`, where the empty tree is `git hash-object -t tree /dev/null`, so no
+     attribute of the head (such as `working-tree-encoding`) changes the exported bytes. It
+     deletes symlinks, and renames the head's Claude configuration (`.claude/`, `.mcp.json`,
+     Claude's memory files) so that nothing in the export configures a session. It runs the
+     reviewer as a headless process with only the tools Read, Grep and Glob: `claude -p
+     --restricted --tools Read,Grep,Glob --strict-mcp-config`, with the export as the working
+     folder, `--add-dir` for the checkout of `main` and for the change files, and the text of
+     `main`'s `.claude/agents/pr-reviewer.md` as the system prompt (`--system-prompt-file`).
+     `--restricted` confines the file tools to those folders. The prompt gives it only the PR
+     number, the head commit and those paths, never the author's reasoning. No code from the
+     pull request runs in the review; CI's other jobs run the tests. The rules come from
+     `main`, never from the PR, so a PR that changes them is judged by the old ones.
+   - The reviewer's report lists every changed file it read in full. The review session
+     accepts a CLEAR only when a command finds that list equal to the list of changed files;
+     otherwise it runs the reviewer again.
    - On a CLEAR, the review session posts one PR comment: this `Checked:` line, word for word
      in every summary, so the summary never shows whether a finding was left out:
 
@@ -196,12 +201,13 @@ A PR merges only when all of these hold:
      the comment holds only the `Checked:` line and the marker. Once that commit's CI run has
      ended (failed jobs can be re-run only then), it re-runs the run's failed jobs; re-running
      `review-gate` alone also re-runs `ci`. On BLOCKING it posts nothing on the PR and reports
-     the findings to the author. In both cases it sends its full report privately to the
-     author of the change, so no finding left out of the public comment is lost. If an earlier
-     review of the same head left a CLEAR comment, a later BLOCKING review deletes that
-     comment, or edits its marker out, and then re-runs that head's `review-gate` job (`POST
-     repos/<owner>/<repo>/actions/jobs/<job id>/rerun`, which also re-runs `ci`), because a
-     check keeps its result until it runs again. If the re-run is refused, its report says so.
+     the findings to the author. In both cases it keeps the full report privately, one file
+     per run, and sends it to the author of the change, so no finding left out of the public
+     comment is lost. If an earlier review of the same head left a CLEAR comment, a later
+     BLOCKING review deletes that comment, or edits its marker out, and then re-runs that
+     head's `review-gate` job (`POST repos/<owner>/<repo>/actions/jobs/<job id>/rerun`, which
+     also re-runs `ci`), because a check keeps its result until it runs again. If the re-run
+     is refused, its report says so.
    - The `review-gate` job of `ci.yml` passes only when the PR has a comment by `pedro-angel`,
      posted through the Claude GitHub App, whose last line is that marker for the exact head
      commit. The job removes Claude Code's footer (`---` and `_Generated by [Claude
@@ -217,8 +223,9 @@ A PR merges only when all of these hold:
      the workflow-level keys (`on`, `env`, `defaults`, `permissions`, `concurrency`), the
      `review-gate` job and the `ci` job. A PR runs its own copy of `ci.yml`, so a PR that
      changes the review's parts of it is checked by its own changed copy; the review reads
-     those changes against `main`'s rules. A PR that changes any review rule needs the
-     maintainer's explicit approval of that change before it merges.
+     those changes against `main`'s rules. A PR that changes any review rule lists each rule
+     change in its description, in words that are safe in public, and needs the maintainer's
+     explicit approval of those changes before it merges.
 
 Merge **one PR at a time** with a merge commit, then wait for `main`'s CI on that merge
 commit before merging the next. Never rewrite history on someone else's branch, never skip or
@@ -243,7 +250,7 @@ Security issues are handled by where they live:
 - **In the released package:** through the repository's private vulnerability reporting and a
   draft security advisory, published with the fixed release (see `SECURITY.md`). The
   advisory's temporary private fork runs no CI and its merge ignores the ruleset, so a fix
-  made there passes this merge gate by hand (`make dod`, and the reviewer run as a subagent)
+  made there passes this merge gate by hand (`make dod`, and the reviewer run as in step 3)
   before the maintainer merges it.
 - **In CI, workflows or the development process:** an ordinary pull request through this merge
   gate, with neutral text, for example "the release workflow pins the version of its build
