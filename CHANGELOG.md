@@ -12,6 +12,18 @@ version section.
 
 ### Added
 
+- **`ci` checks for the independent review's CLEAR comment.** A new
+  `review-gate` job in `ci.yml` passes only when `pedro-angel` posted, through
+  the Claude GitHub App, a comment ending in a CLEAR marker for the PR's exact
+  head commit, so every push needs a new one. `AGENTS.md` and `REVIEW.md`
+  describe the review and add rules for CI secrets, public text and security
+  issues (D69).
+- **zizmor audits the workflows.** The scanner runs as a pre-commit hook and in
+  CI. Its first findings are fixed: checkouts do not persist the job's token,
+  the image push reads its values from environment variables instead of
+  templates, and Dependabot waits 7 days before it proposes a new release
+  (security updates do not wait).
+
 - **The release installs itself from PyPI.** `release.yml` validated the tag and
   the built wheel but never installed what it published. Its new `verify-pypi` job
   runs `scripts/checks/pypi-smoke.sh <version>` after the publish: a fresh venv,

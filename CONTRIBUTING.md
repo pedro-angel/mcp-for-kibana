@@ -31,6 +31,7 @@ participating, you are expected to uphold these standards.
 - **[uv](https://docs.astral.sh/uv/)** for dependency and environment management
 - **Docker** (with Compose) to run the local Elastic stack for contract/e2e tests
 - **git**
+- **jq** (the unit tests run the scripts of two CI jobs, which use it)
 
 ## Development Setup
 
@@ -151,7 +152,9 @@ relevant narrative page.
 2. Push your branch and open a PR against `main`; fill in the PR template.
 3. A maintainer reviews; address feedback with follow-up commits. Every PR also gets an
    independent review against [REVIEW.md](REVIEW.md) before it merges (see "Merging a PR" in
-   [AGENTS.md](AGENTS.md)).
+   [AGENTS.md](AGENTS.md)). The `Independent review` check stays red until that review is CLEAR
+   for the latest commit, and each push needs a new one; you don't need to do anything to
+   start it.
 
 ## Licensing
 

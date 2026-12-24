@@ -29,6 +29,7 @@ name: ci
 on:
   workflow_dispatch:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 
@@ -65,6 +66,7 @@ jobs:
       # what runs. Dependabot (.github/dependabot.yml) proposes bumps.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0          # full history so the commit-msg range below works
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -120,6 +122,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
@@ -151,6 +155,8 @@ jobs:
         python-version: ["3.12", "3.13", "3.14", "3.15"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
@@ -165,10 +171,8 @@ jobs:
           uv sync            # dev is uv's default group -> pytest + pytest-cov
           make test          # same recipe humans run; gate reads fail_under from pyproject
 
-  # The one check the main ruleset needs from the matrix above. Required checks that name a
-  # Python version (`unit (3.12)` ...) need a ruleset edit on every version bump, or every PR
-  # stays blocked on a check that never reports. This job's name never changes; it passes
-  # only when every matrix leg passed. The per-version jobs still report.
+  # One result for the matrix above, under a name that no version bump changes. It passes
+  # only when every matrix leg passed. `ci` needs it; the per-version jobs still report.
   unit-all:
     name: unit
     if: always()
@@ -200,6 +204,8 @@ jobs:
       attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       # `make build` builds mcp-for-kibana:dev AND smoke-tests it (scripts/checks/image-smoke.sh):
       # single source for the build recipe, and CI now verifies the image boots before pushing.
       - name: Build & smoke-test image
@@ -207,19 +213,22 @@ jobs:
       - name: Push (main only)
         id: push
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VISIBILITY: ${{ github.event.repository.visibility }}
         run: |
-          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           # Re-tag the smoke-verified local image and publish the exact bytes we verified.
-          docker tag mcp-for-kibana:dev ghcr.io/${{ github.repository }}:sha-${{ github.sha }}
-          docker tag mcp-for-kibana:dev ghcr.io/${{ github.repository }}:latest
-          docker push ghcr.io/${{ github.repository }}:sha-${{ github.sha }}
-          docker push ghcr.io/${{ github.repository }}:latest
-          digest=$(docker inspect --format='{{index .RepoDigests 0}}' ghcr.io/${{ github.repository }}:sha-${{ github.sha }} | cut -d@ -f2)
+          docker tag mcp-for-kibana:dev ghcr.io/$GITHUB_REPOSITORY:sha-$GITHUB_SHA
+          docker tag mcp-for-kibana:dev ghcr.io/$GITHUB_REPOSITORY:latest
+          docker push ghcr.io/$GITHUB_REPOSITORY:sha-$GITHUB_SHA
+          docker push ghcr.io/$GITHUB_REPOSITORY:latest
+          digest=$(docker inspect --format='{{index .RepoDigests 0}}' ghcr.io/$GITHUB_REPOSITORY:sha-$GITHUB_SHA | cut -d@ -f2)
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
           # States the input the attest step below is gated on, so a skipped attestation is
           # always attributable: "private" means correctly skipped, an EMPTY value means the
           # gate is misreading the payload and attestation would never fire, even once public.
-          echo "pushed $digest; repo visibility: '${{ github.event.repository.visibility }}'"
+          echo "pushed $digest; repo visibility: '$VISIBILITY'"
       # GitHub's attestation API refuses user-owned private repos outright ("Feature not
       # available for user-owned private repositories"): on Free/Pro/Team the feature is
       # public-repo-only, and a private repo needs enterprise ownership on GHEC. Gate on the
@@ -248,6 +257,8 @@ jobs:
       kibana: ${{ steps.read.outputs.kibana }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -285,6 +296,8 @@ jobs:
       # Pinned to the SAME SHA as every other job and workflow — the
       # check-one-pin-per-action hook enforces one pin per action repo-wide.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -342,6 +355,8 @@ jobs:
       ES_LOCAL_VERSION: ${{ matrix.kibana }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -382,6 +397,8 @@ jobs:
       ES_LOCAL_VERSION: ${{ matrix.kibana }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -419,6 +436,8 @@ jobs:
       ES_LOCAL_VERSION: ${{ matrix.kibana }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -440,8 +459,7 @@ jobs:
         run: cat "/tmp/dod-$(basename "$PWD")"/*.log 2>/dev/null || true
 
   # Fan-in over the live tiers: the one status that says "CI's live tiers are GO".
-  # `ci` needs it like every other job; the ruleset requires it by name only until
-  # the `ci`-only ruleset is applied (D67).
+  # `ci` needs it like every other job (D67).
   dod-live:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -458,22 +476,78 @@ jobs:
           done
           echo "VERDICT: GO"
 
+  # The independent review of the merge gate (AGENTS.md, "Merging a PR", step 3) runs
+  # outside CI. This job checks its result for this run's exact head: it passes only when
+  # the pull request has a comment by pedro-angel, posted through the Claude GitHub App
+  # (app id 1236702), whose last line, before an optional Claude Code footer, is
+  # `<!-- independent-review: CLEAR <head sha> -->`.
+  # It is a review rule: a change to it needs the maintainer's approval. It holds no secret
+  # and checks out no code. After a CLEAR, the review re-runs this run's failed jobs, so
+  # the job and `ci` pass. Any new push is a new head and needs a new review.
+  # A push to main or a manual run has no pull request: the job is skipped, and `ci` accepts
+  # that only on main.
+  review-gate:
+    name: Independent review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    steps:
+      - name: Find the CLEAR marker for this head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          REVIEWER: pedro-angel
+          REVIEW_APP_ID: "1236702"
+        run: |
+          marker="<!-- independent-review: CLEAR $HEAD -->"
+          # Comments posted from Claude Code get this footer after their text. It is removed
+          # once from the end before the marker check; any other text after the marker fails.
+          footer=$'---\n_Generated by [Claude Code](https://claude.ai/code)_'
+          found=
+          page=1
+          # Page by hand: the comment may sit past the first 100.
+          while [ -z "$found" ]; do
+            batch=$(gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER/comments?per_page=100&page=$page")
+            [ "$(jq length <<<"$batch")" -gt 0 ] || break
+            found=$(jq -r --arg m "$marker" --arg f "$footer" --arg u "$REVIEWER" --argjson app "$REVIEW_APP_ID" '
+              def text: (.body // "") | sub("\\s+$"; "")
+                | if endswith($f) then .[0:(length - ($f | length))] | sub("\\s+$"; "") else . end;
+              [.[] | select(.user.login == $u
+                            and .performed_via_github_app.id == $app
+                            and (text | split("\n") | last == $m))][0].id // empty
+            ' <<<"$batch")
+            page=$((page + 1))
+          done
+          if [ -z "$found" ]; then
+            echo "::error::No independent review is CLEAR for $HEAD yet. The review posts a comment ending in its CLEAR marker for this exact commit and then re-runs this job."
+            exit 1
+          fi
+          echo "Independent review CLEAR for $HEAD (comment $found)."
+
   # The one check `main`'s ruleset requires (D67). It runs whatever happened
   # above (if: always()) and passes only when every other job in this workflow
   # succeeded; a skipped job (the image and live tiers skip on a fork PR) fails it.
+  # The one exception is `review-gate` on main, where there is no PR (D69).
   # tests/unit/test_ci_workflow.py keeps `needs` equal to every other job.
   ci:
     if: always()
-    needs: [pre-commit, python, unit, unit-all, image, versions, contract, streams-ephemeral, fleet-ephemeral, fleet-unaware-ephemeral, dod-live]
+    needs: [pre-commit, python, unit, unit-all, image, versions, contract, streams-ephemeral, fleet-ephemeral, fleet-unaware-ephemeral, dod-live, review-gate]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions: {}
     steps:
       - name: Every job passed
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          NEEDS: ${{ toJSON(needs) }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
         run: |
-          echo "job results: $RESULTS"
-          for r in $RESULTS; do
-            [ "$r" = "success" ] || exit 1
-          done
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$NEEDS" | jq -e --arg event "$EVENT" --arg ref "$REF" '
+            length > 0 and all(to_entries[];
+              .value.result == "success"
+              or ($event != "pull_request" and $ref == "refs/heads/main"
+                  and .value.result == "skipped" and .key == "review-gate"))' > /dev/null

@@ -2298,16 +2298,27 @@ this ledger stands without them.
   and `integration.yml`, no job renamed), and its `ci` job runs `if: always()`,
   needs every other job there and passes only when each of them succeeded, so
   a skipped or cancelled job fails it. `main`'s ruleset requires `ci`, a name
-  that adding, renaming or splitting jobs never changes; until that ruleset is
-  applied it also requires `pre-commit`, `python`, `unit`, `image` and
-  `dod-live`, which still report. Before, a ruleset could list a check this
-  repository never reports and a PR would wait on it with no error (9 Dec,
-  fixed within the hour). A manual run (`workflow_dispatch`) neither publishes
+  that adding, renaming or splitting jobs never changes. Before, a ruleset
+  could list a check this repository never reports and a PR would wait on it
+  with no error (9 Dec, fixed within the hour). A manual run (`workflow_dispatch`) neither publishes
   the image nor cancels the push run of the same commit. Evidence:
   `tests/unit/test_ci_workflow.py` (`needs` equals every other job, no other
   workflow runs on pull requests). The commit that introduced `ci.yml` names
   this decision D55 in its subject; D55 here is the tree-bound verdict, and
   this is D67.
+- **D69 (2026-12-24, owner)** — Every pull request gets an independent review,
+  and `ci` checks for its CLEAR marker. The review runs outside CI, in a session separate from the
+  author's, with the rules of `main` and a reviewer that only reads files; on a
+  CLEAR it posts one PR comment ending in a marker for the full head commit.
+  `ci.yml`'s `review-gate` job passes only when `pedro-angel` posted that marker,
+  for the run's exact head, through the Claude GitHub App. The job holds no
+  secret, checks out no code and reads pull requests only. A new push is a new
+  head and needs a new review. Amends D67: `ci` accepts a skipped `review-gate`
+  on `main`, where there is no pull request, and nowhere else, so a manual run on
+  a branch fails `ci`. Workflow files are audited by zizmor, a pinned pre-commit
+  hook that also runs in the `pre-commit` job; an ignored finding says why on its
+  line. Evidence: `tests/unit/test_ci_workflow.py`, which runs both jobs'
+  scripts.
 
 ## Superseded
 

@@ -60,3 +60,14 @@ repos:
       # the checker's own two tiers are vendor-the-pair OR pin-the-hook, never
       # both, and this repo is on the pinned-hook tier.
       - id: vocabulary-conformance
+
+  # ---- workflow security (D69) ----------------------------------------------
+  # Audits .github/workflows, dependabot.yml and this file; any finding fails the
+  # commit and CI's pre-commit job. An accepted finding is ignored on its own line
+  # with `# zizmor: ignore[<audit>] <why>`. --offline: the same result with or
+  # without a GitHub token in the environment.
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: v1.33.1
+    hooks:
+      - id: zizmor
+        args: [--no-progress, --offline]

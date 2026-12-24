@@ -3,13 +3,12 @@
 How to review a pull request to mcp-for-kibana. Any reviewer can use it: a person, the
 repository's reviewer agent (`.claude/agents/pr-reviewer.md`), or Claude Code Review, which reads
 this file by name. The project rules it builds on are in `AGENTS.md` and the regeneration corpus
-under `docs/spec/`; read `AGENTS.md` first. Reviewers read both files from the pull request's
-base branch, never from the pull request itself, so a change cannot alter the rules it is judged
-by.
+under `docs/spec/`; read `AGENTS.md` first. Reviewers read both files from `main`, never from the
+pull request itself, so a change cannot alter the rules it is judged by.
 
-A reviewer runs a pull request's code only when its head is in this repository. A head from a
-fork is reviewed by reading alone: its tests and hooks would run with the reviewer's
-credentials, which CI never hands to fork code.
+The reviewer agent reads the head as files, lists every changed file it read in full, and runs
+nothing (`AGENTS.md`, "Merging a PR", step 3); CI runs the tests. Any other reviewer reviews a
+head from a fork by reading alone too.
 
 ## What a review is for
 
@@ -28,7 +27,8 @@ Mark every finding with one of these. Only 🔴 blocks a merge.
   breaks. Give the failing input or the caller that breaks.
 - 🟡 **Nit**: correct but improvable: naming, clarity, a simpler equivalent.
 - 🟣 **Pre-existing**: a real problem the change did not cause. Report it so it can go to the
-  backlog; it never blocks this PR.
+  backlog; it never blocks this PR. A security finding in a file the PR touches is never 🟣:
+  judge it by what the change makes possible, not by whether the line is new.
 
 A finding names the file and line, says what goes wrong and when, and, where it is short,
 proposes the fix. "Consider", "might" or "could be cleaner" without a concrete failure is a 🟡 at
@@ -81,12 +81,30 @@ most. If nothing survives verification, say so plainly: an empty review is a val
 - **Secrets and supply chain.** No credentials, hostnames or internal names in the diff.
   `.env.local` and `~/.lmstudio/mcp.json` are never written by tooling. GitHub Actions stay
   pinned to a full commit SHA. New dependencies are justified and bounded.
+- **Secrets and pull-request code.** A job that holds a secret and runs code from the pull
+  request (tests, interpreters, build tools or hooks of the head), or acts on text from the
+  pull request as instructions, is 🔴. This holds for a PR from a branch of this repository
+  as for a fork.
 - **Workflows.** Every pull-request job lives in `ci.yml`, and its `ci` job needs every other
-  job there (`tests/unit/test_ci_workflow.py`). A change to `.github/workflows/` keeps required
-  check names stable (the `main` ruleset requires them by name: `ci`, and until the `ci`-only
-  ruleset is applied (D67) also `pre-commit`, `python`, `unit` (the fan-in over the Python
-  matrix), `image`, `dod-live`), keeps every run on `main` from being cancelled by the next
-  merge, and gives jobs the narrowest `permissions`.
+  job there (`tests/unit/test_ci_workflow.py`). A change to `.github/workflows/` keeps the
+  required check name stable (the `main` ruleset requires `ci` by name, D67), keeps every run
+  on `main` from being cancelled by the next merge, and gives jobs the narrowest
+  `permissions`. `zizmor` checks the workflows in pre-commit; an ignored finding says why on
+  the same line, and one without a reason that holds is 🔴 (D69).
+- **Public text.** This repository is public. The PR title and description, commit messages,
+  branch name, docs and workflow output added by the change say what changed and why, in
+  terms of the product and its code. Comments are checked by whoever posts them, against the
+  same rule, before posting. Text that reveals more than the diff has to (a
+  weakness that is still open, who or what can reach a secret and what a misuse could do, or
+  a pointer to a private system outside this repository) is 🟡. A secret's name that a
+  workflow must show is fine, and so are attribution links that tools add to commits and PR
+  descriptions.
+- **Security issues go where they live.** A weakness in the released package goes through
+  private vulnerability reporting and a draft security advisory, not a public PR; a weakness
+  in CI, workflows or process gets an ordinary PR with neutral text (`AGENTS.md`, "Public
+  text and security issues"). A finding about a weakness that is still open, or about who can
+  reach a secret, is marked `(not public)`, and no public text mentions it: no file,
+  severity, count or note. The public review comment never holds findings.
 
 ## Skip
 
