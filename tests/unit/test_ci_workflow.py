@@ -3,8 +3,9 @@
 The ruleset requires `ci` by name. It is only worth requiring if it needs every other
 job in the workflow and fails unless each of them succeeded, so a job added without
 joining `needs` would merge unchecked. GitHub reports a skipped or cancelled need as
-such, and the job checks every result is `success`; only `review-gate` may be
-skipped, and only on main, where there is no pull request (D69).
+such, and the job checks every result is `success`. Two jobs may be skipped, each only
+where it has nothing to do: `review-gate` on main, where there is no pull request (D69),
+and `publish-image` anywhere but on a push to main (D70).
 """
 
 import json
@@ -16,6 +17,7 @@ from pathlib import Path
 
 import yaml
 
+_PUSH_TO_MAIN = "github.event_name == 'push' && github.ref == 'refs/heads/main'"
 _CI = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "ci.yml"
 
 
@@ -41,10 +43,15 @@ def test_ci_always_runs_and_passes_only_on_all_success():
 
 
 def _ci_passes(event="pull_request", ref="refs/pull/1/merge", **results) -> bool:
-    """Run the `ci` job's own script on these job results (every other job succeeded)."""
+    """Run the `ci` job's own script on these job results.
+
+    Every job not named succeeded, except that `publish-image` runs on a push to main only.
+    """
     assert shutil.which("jq"), "install jq: the `ci` job's script, run here, uses it"
     ci = _workflow()["jobs"]["ci"]
     needs = {job: {"result": "success"} for job in ci["needs"]}
+    if (event, ref) != ("push", "refs/heads/main"):
+        needs["publish-image"]["result"] = "skipped"
     needs |= {job.replace("_", "-"): {"result": result} for job, result in results.items()}
     env = {"PATH": os.environ["PATH"]}
     env |= {"NEEDS": json.dumps(needs), "EVENT": event, "REF": ref}
@@ -70,6 +77,19 @@ def test_ci_accepts_a_skipped_review_only_on_main():
     assert not _ci_passes("pull_request", "refs/heads/main", **skipped)
 
 
+def test_ci_accepts_a_skipped_publish_everywhere_but_on_a_push_to_main():
+    main = "refs/heads/main"
+    assert _ci_passes("pull_request", publish_image="skipped")
+    assert _ci_passes("workflow_dispatch", main, publish_image="skipped", review_gate="skipped")
+    assert _ci_passes("push", main, publish_image="success", review_gate="skipped")
+    assert not _ci_passes("push", main, publish_image="skipped", review_gate="skipped")
+    for result in ("failure", "cancelled"):
+        assert not _ci_passes("push", main, publish_image=result, review_gate="skipped")
+        assert not _ci_passes("pull_request", publish_image=result)
+    # The skip of one job never excuses another.
+    assert not _ci_passes("pull_request", publish_image="skipped", image="skipped")
+
+
 def test_pull_requests_and_main_run_ci_and_it_can_be_dispatched():
     on = _workflow()[True]  # YAML 1.1 reads the `on` key as True
     assert "pull_request" in on and "workflow_dispatch" in on
@@ -89,13 +109,48 @@ def test_no_other_workflow_runs_on_pull_requests():
 
 
 def test_only_a_push_to_main_publishes_the_image():
-    steps = _workflow()["jobs"]["image"]["steps"]
-    publishing = [s for s in steps if s.get("name", "").startswith(("Push", "Attest"))]
-    assert len(publishing) == 2, publishing
-    for step in publishing:
-        assert "github.event_name == 'push'" in step["if"], (
-            f"{step['name']}: a manual run must not publish the image again"
-        )
+    jobs = _workflow()["jobs"]
+    publish = jobs["publish-image"]
+    assert publish["if"] == _PUSH_TO_MAIN, "a pull request or manual run must not publish"
+    assert publish["needs"] == ["image"], "only an image that built and booted is published"
+    publishing = ("docker push", "docker login", "attest-build-provenance")
+    for name, job in jobs.items():
+        found = [p for p in publishing if p in yaml.safe_dump(job, width=10_000)]
+        assert found == ([*publishing] if name == "publish-image" else []), (name, found)
+
+
+def test_the_published_image_is_the_smoke_tested_one():
+    jobs = _workflow()["jobs"]
+    saved = jobs["image"]["steps"]
+    assert [s.get("run", "") for s in saved].index("make build") < len(saved) - 2
+    upload, download = saved[-1], jobs["publish-image"]["steps"][0]
+    assert upload["uses"].startswith("actions/upload-artifact@")
+    assert download["uses"].startswith("actions/download-artifact@")
+    assert upload["with"]["name"] == download["with"]["name"]
+    for step in saved[-2:]:
+        assert step["if"] == _PUSH_TO_MAIN, step["name"]
+    # The publishing job builds nothing and runs nothing from the repository.
+    text = yaml.safe_dump(jobs["publish-image"], width=10_000)
+    for other in ("actions/checkout", "docker build", "docker run", "make ", "scripts/"):
+        assert other not in text, other
+
+
+def _writes(permissions) -> bool:
+    if isinstance(permissions, dict):
+        return "write" in permissions.values()
+    return permissions == "write-all"
+
+
+def test_no_job_with_a_write_permission_runs_on_pull_requests():
+    # Such a job counts as holding a secret (REVIEW.md, "Secrets and pull-request code").
+    # test_no_other_workflow_runs_on_pull_requests covers the other workflows.
+    workflow = _workflow()
+    assert workflow["permissions"] == {}, "a job without `permissions` must get none"
+    writing = {n: j for n, j in workflow["jobs"].items() if _writes(j.get("permissions"))}
+    assert set(writing) == {"publish-image"}
+    for name, job in writing.items():
+        assert job.get("if") == _PUSH_TO_MAIN, f"{name} must run only on a push to main"
+    assert _writes("write-all") and not _writes("read-all") and not _writes(None)
 
 
 def test_a_manual_run_never_shares_a_push_runs_concurrency_group():

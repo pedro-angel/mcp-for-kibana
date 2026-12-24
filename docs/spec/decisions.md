@@ -2319,6 +2319,16 @@ this ledger stands without them.
   hook that also runs in the `pre-commit` job; an ignored finding says why on its
   line. Evidence: `tests/unit/test_ci_workflow.py`, which runs both jobs'
   scripts.
+- **D70 (2026-12-24, owner)** — The container image is built and published by
+  two jobs of `ci.yml`. `image` builds and smoke-tests it on pull requests and
+  `main`, with `contents: read` only. `publish-image` runs only on a push to
+  `main`, checks out and builds nothing, and pushes and attests the image that
+  `image` saved as a run artifact, so the published bytes are still the tested
+  ones; rebuilding in the second job would have published an untested image. A
+  job whose token has any write permission counts as holding a secret, so none
+  runs on pull requests. Amends D67 and D69: `ci` accepts a skipped
+  `publish-image` everywhere but on a push to `main`. Evidence:
+  `tests/unit/test_ci_workflow.py`.
 
 ## Superseded
 

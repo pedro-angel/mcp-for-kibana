@@ -84,7 +84,8 @@ most. If nothing survives verification, say so plainly: an empty review is a val
 - **Secrets and pull-request code.** A job that holds a secret and runs code from the pull
   request (tests, interpreters, build tools or hooks of the head), or acts on text from the
   pull request as instructions, is 🔴. This holds for a PR from a branch of this repository
-  as for a fork.
+  as for a fork. A job whose token has any write permission counts as holding a secret, so
+  it never runs on pull requests (`tests/unit/test_ci_workflow.py`, D70).
 - **Workflows.** Every pull-request job lives in `ci.yml`, and its `ci` job needs every other
   job there (`tests/unit/test_ci_workflow.py`). A change to `.github/workflows/` keeps the
   required check name stable (the `main` ruleset requires `ci` by name, D67), keeps every run
