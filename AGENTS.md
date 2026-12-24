@@ -161,7 +161,8 @@ with `scripts/stack.sh up && scripts/stack.sh seed` before the next live tier.
 A PR merges only when all of these hold:
 
 1. CI is green on its head (the `ci` check, which passes only when every job in `ci.yml`
-   passed, `review-gate` for the review of step 3 included) and it has no merge conflict.
+   passed, `review-gate` for the review of step 3 included; `publish-image` runs only on a
+   push to `main` and is skipped on a PR) and it has no merge conflict.
 2. `KIBANA_MCP_DOD_CYCLE_STACK=1 make dod` returns `VERDICT: GO` at the head's tree, and the
    PR carries a comment with each criterion's result and anything unusual (a rerun and why).
 3. **The independent review has no 🔴 findings on the PR head.** It runs outside CI, in a

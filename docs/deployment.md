@@ -48,9 +48,9 @@ copied into a slim `python:3.15-slim` runtime stage. It runs as a
 **non-root user** (`mcp-for-kibana`, uid 10001) — `USER mcp-for-kibana` is set
 before `ENTRYPOINT`, so the container process never runs as root even if
 someone runs it without extra `--user` flags. The published image name is
-**`ghcr.io/pedro-angel/mcp-for-kibana`** (CI's `image` job builds and, on
-pushes to `main`, publishes `sha-<commit>` and `latest` tags to GHCR — see
-`.github/workflows/ci.yml`).
+**`ghcr.io/pedro-angel/mcp-for-kibana`** (CI's `image` job builds and
+smoke-tests it; on pushes to `main`, the `publish-image` job publishes that image
+as `sha-<commit>` and `latest` to GHCR — see `.github/workflows/ci.yml`).
 
 ## Per-request auth model
 

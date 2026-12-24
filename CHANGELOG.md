@@ -33,6 +33,13 @@ version section.
 
 ### Changed
 
+- **The container image is built and published by two CI jobs.** `image` builds and
+  smoke-tests it with read access only, on pull requests and `main`. The new
+  `publish-image` job runs only on a push to `main`: it takes the image that `image`
+  saved, pushes it to GHCR and attests it, so the published image is still the
+  tested one. `ci` accepts that job's skip everywhere else, and a unit test keeps
+  every job with a write permission off pull requests (D70).
+
 - **One workflow, one required check: `ci`.** The jobs of `checks.yml` and
   `integration.yml` now live in `.github/workflows/ci.yml` (with
   `workflow_dispatch`), no job renamed, and a new `ci` job runs `if: always()`,
