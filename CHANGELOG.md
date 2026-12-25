@@ -48,6 +48,15 @@ version section.
 
 ### Changed
 
+- **The independent review checks what the reviewer read.** `scripts/independent-review.sh`
+  takes it from the reviewer's log: a review is CLEAR only when every line of the diff, of
+  `REVIEW.md` and of each changed file came back, and the reviewer is resumed, at most
+  twice, for lines it left out. The "Checked" line of the CLEAR comment names only that. A
+  head that only merges `main` into a CLEAR head is pushed only when the CLEAR commit has
+  its full GO, the export also renames `AGENTS.md`, and the pre-push hook asks for git 2.41
+  only on a branch with an open pull request. The review rules now include the "Public text
+  and security issues" section of `AGENTS.md`, and `CODEOWNERS` names their files (D72).
+
 - **`SECURITY.md` names the current release line as supported.** It still said
   `0.1.x`; it now says `0.7.x`, and a unit test ties it to the version in
   `pyproject.toml`.

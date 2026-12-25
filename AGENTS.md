@@ -185,9 +185,9 @@ each new head of a PR, in this order:
      CLEAR comment, so CI's first run finds it. If the PR will not be opened, close that issue
      with `withdraw <commit>`.
 
-   Both need the recorded GO, for which a quick GO is not enough (only a clean merge of
-   `main`, below, needs none), and both exit 3 while there is no CLEAR yet: wait for the
-   review's message, do not poll.
+   Both need the recorded GO, for which a quick GO is not enough (for a clean merge of `main`,
+   below, that of the commit it merges into), and both exit 3 while there is no CLEAR yet: wait
+   for the review's message, do not poll.
 4. **CI is green** on the PR head, and it has no merge conflict. The ruleset requires the `ci`
    check, which passes only when every job in `ci.yml` passed, `review-gate` included;
    `publish-image` runs only on a push to `main` and is skipped on a PR.
@@ -196,23 +196,25 @@ each new head of a PR, in this order:
 
 A branch with no open PR may be pushed at any time. The git pre-push hook refuses a push to a
 branch with an open PR unless the commit has a recorded GO and a CLEAR marker on that PR, or
-only merges `main` into a CLEAR head (below). Every make target that commits or tests installs
-it, but not in a clone whose `origin` belongs to someone else, such as a fork. A push to another
-owner's repository is not checked, and the hook takes the old URL of a repository that was
-transferred from another owner for one; `review-gate` checks the commit either way. For any
-other push the hook asks GitHub about the branch, so it needs `gh`, signed in, and `jq`, also for
-a branch with no PR. In a checkout without the script (a branch from before it) the hook fetches
-`main` and runs its copy. Never push with `--no-verify`.
+only merges `main` into a CLEAR head with a GO (below). Every make target that commits or tests
+installs it, but not in a clone whose `origin` belongs to someone else, such as a fork: there
+they say so. A push to another owner's repository is not checked, and the hook takes the old URL
+of a repository that was transferred from another owner for one; `review-gate` checks the commit
+either way. For any other push the hook asks GitHub about the branch, so it needs `gh`, signed
+in, and `jq`, also for a branch with no PR. The script needs git 2.41 or later, and so does the
+hook once the branch has an open PR. In a checkout without the script (a branch from before it)
+the hook fetches `main` and runs its copy. Never push with `--no-verify`.
 
 Three cases differ:
 
 - **A head that only merges `main`** into a CLEAR head, without a conflict, keeps that CLEAR and
-  needs no new review and, to be pushed, no GO ("Update branch", or a local merge you push with
-  `push`). `review-gate` checks it: the merge's second parent is in `main`'s history on GitHub,
-  the tree is exactly what `git merge-tree` makes of the two parents, and repeated merges are
-  walked back to the commit with the marker. A merge that resolved a conflict, or that brings in
-  a change to the review rules from `main`, needs a new review. The reviewer has not seen how
-  the PR fits the new `main`; CI's tests check that. The final head of a PR still needs a GO
+  needs no new review ("Update branch", or a local merge you push with `push`). To be pushed it
+  needs no GO of its own, but the CLEAR commit needs its recorded GO, because its review may have
+  started from a quick one. `review-gate` checks it: the merge's second parent is in `main`'s
+  history on GitHub, the tree is exactly what `git merge-tree` makes of the two parents, and
+  repeated merges are walked back to the commit with the marker. A merge that resolved a
+  conflict, or that brings in a change to the review rules from `main`, needs a new review. The
+  reviewer has not seen how the PR fits the new `main`; CI's tests check that. The final head of a PR still needs a GO
   before the merge: run `make dod` on it and post the verdict (step 5).
   Before the first CLEAR, "Update branch" makes a head that has none, so `review-gate` stays red
   until that head is CLEAR.
@@ -243,18 +245,28 @@ reviews its own work.
   from the merge base with `main`, the list of changed files, the commit messages, and the
   branch name, title and description. The export holds every tracked file byte for byte whatever
   the head's `.gitattributes` says, so it never uses `git archive`. It deletes the head's
-  symlinks and renames its Claude configuration (`.claude/`, `.mcp.json`, Claude's memory
-  files), so nothing in it configures a session, and tells the reviewer which paths in
-  `moved.txt`.
+  symlinks and renames its Claude configuration (`.claude/`, `.claude.json`, `.mcp.json`,
+  Claude's memory files, the local one too, and `AGENTS.md`, all in any case), so nothing in it
+  configures a session, and tells the reviewer which paths in `moved.txt`.
 - **Review (`run`).** The reviewer is a headless process, `claude -p --restricted --tools
   Read,Grep,Glob --strict-mcp-config`, with the text of `main`'s
   `.claude/agents/pr-reviewer.md` as its system prompt. It can read only the export, `main`
   and the change files, and gets none of the author's reasoning but the PR's own text. No code
   from the PR runs in the review; `make dod` and CI run the tests. The rules come from `main`,
-  so a PR that changes them is judged by the old ones.
+  so a PR that changes them is judged by the old ones. When its Read calls left lines out (see
+  Verdict), `run` resumes the same session with the same limits, at most twice, and names those
+  lines; the last report counts. It does not after a report that may block: one with a 🔴
+  anywhere, or with a line about the verdict that is not exactly `Verdict: CLEAR` or
+  `Verdict: INCOMPLETE`. A report without a verdict is resumed.
 - **Verdict.** BLOCKING when the report has a 🔴 finding or no single `Verdict: CLEAR` line.
-  INCOMPLETE when its `Read in full:` list is not exactly the changed files, or it has no
-  `Review-rule changes:` section: run the reviewer again, and post nothing. Otherwise CLEAR.
+  INCOMPLETE when its `Read in full:` list is not exactly the changed files, when it has no
+  `Review-rule changes:` section, or when the reviewer did not read everything: run the reviewer
+  again, and post nothing. Otherwise CLEAR. What was read is taken from the reviewer's own log
+  (`stream.jsonl`), not from its report: the results of its Read calls must hold every line of
+  the diff, of `main`'s `REVIEW.md` and of each changed file (`main`'s copy of a deleted file). A
+  symlink or a submodule is read in the diff, and an image counts when Read returned it as one.
+  Any other file that Read does not return line by line, such as an archive, a PDF or a notebook,
+  keeps the review INCOMPLETE.
   Recorded run data is read in full too, so a PR that adds it holds at most 10 runs (about 30
   files); a larger block goes in several PRs.
   When the review session itself finds a 🔴 that the report misses or grades lower, it records
@@ -268,19 +280,23 @@ reviews its own work.
   reads GitHub's copy back. If that copy says anything else, the script deletes the comment,
   re-runs `review-gate` and fails, so no marker stays that failed its check.
 
-  > Checked: the diff against `main`, every changed file in full with its callers and
-  > tests, and every check in `REVIEW.md`, read from `main`.
+  > Checked: the diff against `main` and every changed file in full, under `REVIEW.md` from
+  > `main`.
 
-  For a submodule, "in full" means the commit it moves to, not the contents of that repository;
-  the report says so.
+  Each part of the line has its check under Verdict above, and nothing goes into it without one.
+  It says that the text reached the reviewer, not how well the reviewer judged it. For a
+  submodule, "in full" means the commit it moves to, not the contents of that repository; the
+  report says so.
 
 - **On BLOCKING**, nothing is posted. If an earlier review left a CLEAR comment for the same
   commit, `revoke <dir>` deletes it and re-runs the PR's `review-gate` job, because a check
   keeps its result until it runs again. When the blocked commit only merges `main` into a CLEAR
   one, `revoke` deletes the comment of that one.
-- **In both cases** the session keeps `record.md` (the full report, the head commit and the
-  session ids) privately, one file per run, and sends the author every finding. Fix every 🔴;
-  fix or answer each 🟡; send each 🟣 to the backlog.
+- **In both cases** the session keeps `record.md` (the full report, what was read, the head
+  commit and the session ids) and `stream.jsonl` privately, one of each per run, and sends the
+  author every finding. For a PR written elsewhere, such as Dependabot's or an outside
+  contributor's, the full report goes to the session that takes it through this merge gate,
+  never to GitHub. Fix every 🔴; fix or answer each 🟡; send each 🟣 to the backlog.
 - **The gate.** The `review-gate` job of `ci.yml` passes only when a PR comment by
   `pedro-angel`, posted through the Claude GitHub App, has that marker for the exact head commit
   alone on its last line, or when the head only merges `main` into such a commit. It removes
@@ -290,14 +306,14 @@ reviews its own work.
   never writes, adds or quotes it.
 - **Re-runs.** After a review, re-run only `review-gate` (`rerun <dir>`), which re-runs `ci` with
   it. Never re-run all failed jobs: a real failure would be retried as if it were the gate.
-- **Review rules** are `REVIEW.md`, this "Merging a PR" section,
-  `.claude/agents/pr-reviewer.md`, `scripts/independent-review.sh` (the pre-push hook included),
-  and the review's parts of `ci.yml`: its workflow-level keys (`on`, `env`, `defaults`,
-  `permissions`, `concurrency`) and the jobs `review-gate` and `ci`. A PR runs its own copy of
-  `ci.yml`, so a PR that changes those parts is checked by its changed copy; the review judges
-  the change by `main`'s rules. A PR that changes any review rule lists each change in its
-  description, in words that are safe in public, and needs the maintainer's explicit approval of
-  those changes before it merges.
+- **Review rules** are `REVIEW.md`, this "Merging a PR" section, the "Public text and security
+  issues" section below, `.claude/agents/pr-reviewer.md`, `scripts/independent-review.sh` (the
+  pre-push hook included), and the review's parts of `ci.yml`: its workflow-level keys (`on`,
+  `env`, `defaults`, `permissions`, `concurrency`) and the jobs `review-gate` and `ci`. A PR runs
+  its own copy of `ci.yml`, so a PR that changes those parts is checked by its changed copy; the
+  review judges the change by `main`'s rules. A PR that changes any review rule lists each
+  change in its description, in words that are safe in public, and needs the maintainer's
+  explicit approval of those changes before it merges.
 
 ## Public text and security issues
 
@@ -319,8 +335,8 @@ Security issues are handled by where they live:
   draft security advisory, published with the fixed release (see `SECURITY.md`). The
   advisory's temporary private fork runs no CI and its merge ignores the ruleset, so a fix
   made there passes this merge gate by hand (`make dod`, and the reviewer agent run on an
-  export of the fix, since the script reads this repository only) before the maintainer
-  merges it.
+  export of the fix, since `scripts/independent-review.sh` reads this repository only) before
+  the maintainer merges it.
 - **In CI, workflows or the development process:** an ordinary pull request through this merge
   gate, with neutral text, for example "the release workflow pins the version of its build
   tools".
