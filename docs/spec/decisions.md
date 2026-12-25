@@ -2329,6 +2329,27 @@ this ledger stands without them.
   runs on pull requests. Amends D67 and D69: `ci` accepts a skipped
   `publish-image` everywhere but on a push to `main`. Evidence:
   `tests/unit/test_ci_workflow.py`.
+- **D71 (2026-12-25, owner)** — Every check of a pull request runs before the
+  push that puts a commit on it, and CI repeats them, so a red run means something
+  unexpected happened. For each head: `make dod` says GO over `dod.config` on the
+  clean commit, which records it; the independent review (D69) is CLEAR for that
+  commit; then it is pushed. The mechanical steps are one tested script,
+  `scripts/independent-review.sh`, because until now each review session wrote them
+  again from the text of `AGENTS.md`. A later head goes to the review as a git
+  bundle; a new pull request is opened from an issue that already holds the CLEAR
+  comment. A pre-push hook refuses a push to a branch with an open pull request
+  without both. It asks GitHub through `gh`, so it is not installed in a clone of a
+  contributor's fork. Every changed file is read in full, recorded run data included,
+  so a pull request holds at most 10 recorded runs (about 30 files). Amends D69: `review-gate` also passes a
+  head that only merges `main` into a CLEAR one, when `main` is what GitHub says, the
+  tree is exactly what `git merge-tree` makes, and `main` brings in no change to the
+  review rules. `main`'s copy of the script decides that from git objects, with the
+  job's read-only token, and nothing of the head runs. After a review only
+  `review-gate` is re-run, and `ci` after it, so a job that failed for another reason
+  is looked at, not retried unseen. `main`'s ruleset requires `ci` alone (D67) since
+  2026-12-20. Evidence: `scripts/test_independent_review.py` (a pre-commit hook, so
+  `make hooks`, the gate and CI run it), `tests/unit/test_ci_workflow.py`,
+  `tests/unit/test_dod_verdict.py`, `tests/unit/test_project_thread_plumbing.py`.
 
 ## Superseded
 

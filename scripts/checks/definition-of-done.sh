@@ -541,6 +541,16 @@ if [ "$nogo" -eq 0 ]; then verdict=GO; else verdict=NO-GO; fi
 
 where="HEAD $(printf '%.12s' "$head"), tree $tree, $( [ "$dirty" = true ] && echo dirty || echo clean); record: $logdir/verdict.json"
 if [ "$nogo" -eq 0 ]; then
+  # The hand-over to the independent review and the pre-push hook ask for this record of the
+  # commit (D71). Only for the real criteria, since another config could leave some out, and
+  # only when the certified tree is the commit's.
+  if [ "$cfg" = dod.config ]; then
+    if [ "$dirty" = false ] && [ "$(git rev-parse -q --verify HEAD)" = "$head" ]; then
+      scripts/independent-review.sh record-go "$head" || { echo "FAIL: cannot record the GO for $head"; exit 2; }
+    else
+      echo "  GO not recorded for a push: commit the certified tree, then run make dod on that commit"
+    fi
+  fi
   echo "VERDICT: GO  ($where)"
 else
   echo "VERDICT: NO-GO  ($where) — fix the criteria above, or mark them n/a in $cfg as a visible decision"

@@ -6,9 +6,10 @@ this file by name. The project rules it builds on are in `AGENTS.md` and the reg
 under `docs/spec/`; read `AGENTS.md` first. Reviewers read both files from `main`, never from the
 pull request itself, so a change cannot alter the rules it is judged by.
 
-The reviewer agent reads the head as files, lists every changed file it read in full, and runs
-nothing (`AGENTS.md`, "Merging a PR", step 3); CI runs the tests. Any other reviewer reviews a
-head from a fork by reading alone too.
+The merge gate counts one review only: the reviewer agent's, run as `AGENTS.md` ("The independent
+review") describes. It reads the head as files, lists every changed file it read in full, and runs
+nothing; CI runs the tests. Any other review is welcome as advice and does not satisfy the gate;
+it reviews a head from a fork by reading alone too.
 
 ## What a review is for
 
@@ -109,6 +110,9 @@ most. If nothing survives verification, say so plainly: an empty review is a val
 
 ## Skip
 
-Formatting and lint that `ruff` and the pre-commit hooks enforce; anything a green CI run already
-proves; recorded run data under `scripts/experiment/runs/` and replay transcripts under
-`tests/e2e_replay/transcripts/`, except to check they were recorded, not hand-edited.
+Report nothing about formatting and lint that `ruff` and the pre-commit hooks enforce, or about
+anything a green CI run already proves. For recorded run data under `scripts/experiment/runs/` and
+replay transcripts under `tests/e2e_replay/transcripts/`, check that they were recorded, not
+hand-edited, and report nothing else about their content. A changed file among all of these is
+still read in full, so a PR that adds recorded runs holds at most 10 of them (about 30 files); a
+larger block goes in several PRs.

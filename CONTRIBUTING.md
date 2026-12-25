@@ -31,7 +31,8 @@ participating, you are expected to uphold these standards.
 - **[uv](https://docs.astral.sh/uv/)** for dependency and environment management
 - **Docker** (with Compose) to run the local Elastic stack for contract/e2e tests
 - **git**
-- **jq** (the unit tests run the scripts of two CI jobs, which use it)
+- **jq** (the unit tests run the scripts of two CI jobs, which use it; `make setup` says when
+  it is missing)
 
 ## Development Setup
 
@@ -47,7 +48,9 @@ make setup
 
 `make setup` runs `uv sync --group docs` and installs the pre-commit and
 commit-msg hooks. Re-run it after any `uv sync` that replaces `.venv` (which also
-removes the installed hooks). Run `make help` to see every target.
+removes the installed hooks). In a clone of this repository, not of a fork, it also
+installs a pre-push hook, which needs the GitHub CLI `gh`, signed in (see "Merging a PR" in
+[AGENTS.md](AGENTS.md)). Run `make help` to see every target.
 
 ## The Local Stack
 
@@ -153,8 +156,8 @@ relevant narrative page.
 3. A maintainer reviews; address feedback with follow-up commits. Every PR also gets an
    independent review against [REVIEW.md](REVIEW.md) before it merges (see "Merging a PR" in
    [AGENTS.md](AGENTS.md)). The `Independent review` check stays red until that review is CLEAR
-   for the latest commit, and each push needs a new one; you don't need to do anything to
-   start it.
+   for the latest commit, and each push needs a new one, except a merge of `main` without a
+   conflict into a commit that is CLEAR; you don't need to do anything to start it.
 
 ## Licensing
 

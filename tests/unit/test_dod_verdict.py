@@ -75,9 +75,9 @@ def _logdir(root: Path) -> Path:
     return Path("/tmp") / f"dod-{root.name}"
 
 
-def _gate(root: Path) -> subprocess.CompletedProcess[str]:
+def _gate(root: Path, config: str = "t.config") -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        ["sh", "scripts/checks/definition-of-done.sh", "t.config"],
+        ["sh", "scripts/checks/definition-of-done.sh", config],
         cwd=root,
         capture_output=True,
         text=True,
@@ -329,3 +329,61 @@ def test_the_log_dir_is_cleared_at_start(repo):
     assert _gate(repo).returncode == 0
     assert not (logdir / "contract_green.log").exists()
     assert (logdir / "verdict.json").exists()
+
+
+# --- a GO over dod.config is recorded for the commit (D71) --------------------
+
+
+@pytest.fixture
+def recording(repo):
+    """The fixture repo with a dod.config and the script that keeps the record."""
+    script = "independent-review.sh"
+    shutil.copy(_GATE.parents[1] / script, repo / "scripts" / script)
+    (repo / "dod.config").write_text((repo / "t.config").read_text())
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-qm", "dod.config")
+    return repo
+
+
+def _recorded(root: Path) -> list[str]:
+    folder = root / ".git" / "dod-go"
+    return sorted(f.name for f in folder.iterdir()) if folder.exists() else []
+
+
+def test_a_go_is_recorded_for_the_commit(recording):
+    res = _gate(recording, "dod.config")
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert _recorded(recording) == [_git(recording, "rev-parse", "HEAD")]
+
+
+def test_a_no_go_is_not_recorded(recording):
+    _stub(recording, "exit 1")
+    _git(recording, "commit", "-qam", "refusing stub")
+    assert _gate(recording, "dod.config").returncode == 1
+    assert _recorded(recording) == []
+
+
+def test_a_go_over_another_config_is_not_recorded(recording):
+    assert _gate(recording).returncode == 0
+    assert _recorded(recording) == []
+
+
+def test_a_go_over_uncommitted_work_is_not_recorded(recording):
+    (recording / "helper.py").write_text("y = 1\n")
+    res = _gate(recording, "dod.config")
+    assert res.returncode == 0, res.stdout
+    assert _recorded(recording) == [] and "GO not recorded" in res.stdout
+
+
+def test_a_go_is_not_recorded_when_head_moved_during_the_run(recording):
+    _stub(recording, "git commit -q --allow-empty -m other; echo 'stub ok'")
+    _git(recording, "commit", "-qam", "committing stub")
+    res = _gate(recording, "dod.config")
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert _recorded(recording) == [] and "GO not recorded" in res.stdout
+
+
+def test_a_go_that_cannot_be_recorded_is_no_verdict(recording):
+    (recording / ".git" / "dod-go").write_text("a file where the folder goes\n")
+    res = _gate(recording, "dod.config")
+    assert res.returncode == 2 and "VERDICT" not in res.stdout, res.stdout
