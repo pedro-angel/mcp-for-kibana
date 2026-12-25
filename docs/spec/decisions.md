@@ -2311,8 +2311,8 @@ this ledger stands without them.
   author's, with the rules of `main` and a reviewer that only reads files; on a
   CLEAR it posts one PR comment ending in a marker for the full head commit.
   `ci.yml`'s `review-gate` job passes only when `pedro-angel` posted that marker,
-  for the run's exact head, through the Claude GitHub App. The job holds no
-  secret, checks out no code and reads pull requests only. A new push is a new
+  for the run's exact head, through the Claude GitHub App. The job holds only
+  its read-only job token and checks out no code. A new push is a new
   head and needs a new review. Amends D67: `ci` accepts a skipped `review-gate`
   on `main`, where there is no pull request, and nowhere else, so a manual run on
   a branch fails `ci`. Workflow files are audited by zizmor, a pinned pre-commit
@@ -2355,6 +2355,17 @@ this ledger stands without them.
   2026-12-20. Evidence: `scripts/test_independent_review.py` (a pre-commit hook, so
   `make hooks`, the gate and CI run it), `tests/unit/test_ci_workflow.py`,
   `tests/unit/test_dod_verdict.py`, `tests/unit/test_project_thread_plumbing.py`.
+- **D72 (2026-12-25, owner)** — What the independent review read is taken from the
+  reviewer's own log, not from its report, because a report can list a file that was
+  read only in part. A review is CLEAR only when the results of the reviewer's Read
+  calls hold every line of the diff, of `main`'s `REVIEW.md` and of each changed file;
+  when lines are left, the script resumes the reviewer for them, at most twice, unless
+  its report may block. The public "Checked" line names only what is checked that way,
+  so it no longer names callers, tests or each check of `REVIEW.md`, which the reviewer
+  is still told to cover. Amends D71: a head that only merges `main` into a CLEAR one
+  is pushed only when that CLEAR commit has its GO, since its review may have started
+  from a quick GO. The "Public text and security issues" section of `AGENTS.md` is a
+  review rule too. Evidence: `scripts/test_independent_review.py`.
 
 ## Superseded
 

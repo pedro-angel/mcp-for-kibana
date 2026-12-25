@@ -182,7 +182,8 @@ def test_the_release_reads_only_the_push_run_of_the_tagged_commit():
 
 
 # `review-gate` is a review rule (AGENTS.md, "Merging a PR"). These tests pin
-# what it accepts as proof of the independent review, and that it holds no secret.
+# what it accepts as proof of the independent review, and that it holds only its
+# read-only job token.
 
 _HEAD = "0123456789abcdef0123456789abcdef01234567"
 _MARKER = f"<!-- independent-review: CLEAR {_HEAD} -->"

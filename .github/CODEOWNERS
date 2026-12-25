@@ -7,6 +7,13 @@
 /dod.config @pedro-angel
 /Makefile @pedro-angel
 
+# Review rules (AGENTS.md, "The independent review")
+/AGENTS.md @pedro-angel
+/REVIEW.md @pedro-angel
+/.claude/agents/ @pedro-angel
+/scripts/independent-review.sh @pedro-angel
+/scripts/test_independent_review.py @pedro-angel
+
 # Server code
 /src/ @pedro-angel
 

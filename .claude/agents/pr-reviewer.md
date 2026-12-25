@@ -38,8 +38,8 @@ this file and the rules in `<main>`.
    rule change in the report, and check that the PR description lists it too, so the
    maintainer sees it. A PR runs its own copy of `ci.yml`, so a change there also changes
    what checks this PR.
-2. Read the PR description to learn what the change claims to do, then check in the diff
-   whether it does it, and whether the description still matches the diff.
+2. Read the PR description to learn what the change claims to do, and the whole diff, then check
+   whether the diff does it, and whether the description still matches the diff.
 3. Read every changed file in full in `<head>`, from its first line to its last, page by page
    when it is long, plus the callers and tests of anything whose behaviour changed (Grep and
    Glob in `<head>`). A diff alone hides most bugs. Read a deleted file in `<main>`.
@@ -49,6 +49,13 @@ this file and the rules in `<main>`.
    in the diff, and list it in the report under `Submodules not reviewed:`. Compare with
    `<main>` where the old behaviour matters. For a toolbox change, also read its contract
    under `<main>/docs/spec/toolboxes/`.
+
+   A script checks the results of your Read calls: they must hold every line of the diff, of
+   `<main>/REVIEW.md` and of each changed file. A search result does not count. Read can stop
+   before the end of a long file without saying so: then read on with `offset` and `limit`, from
+   the first line you have not seen, until the last one. Its errors "exceeds maximum allowed
+   size" and "exceeds maximum allowed tokens" are about that one call, not about your context:
+   read the file in smaller parts the same way, and go on to its end.
 4. For each candidate finding, try to prove it by reading: trace a concrete input or caller
    to the wrong result. Drop what you cannot substantiate. Do not re-report what CI or
    `make dod` already prove.
@@ -87,8 +94,8 @@ Under `Read in full:` list each changed file you read from its first line to its
 line, with its path exactly as in the list of changed files and nothing else on the line. A
 renamed or removed path goes under its original name, and a submodule under its path once you
 read its change in the diff. Leave out a file you read only in part: a script compares this
-list with the changed files, and the review is run again when one is missing. A false entry
-makes a public statement false.
+list with the changed files and with your Read calls, and the review is run again when one is
+missing. A false entry makes a public statement false.
 
 List 🔴 first. With no findings, write `Findings: none` and `Verdict: CLEAR`. Mark a finding
 about a weakness that is still open, or about who can reach a secret, with `(not public)` at

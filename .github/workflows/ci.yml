@@ -518,10 +518,11 @@ jobs:
   # Claude GitHub App (app id 1236702), whose last line, before an optional Claude Code
   # footer, is
   # `<!-- independent-review: CLEAR <head sha> -->` and nothing else.
-  # It is a review rule: a change to it needs the maintainer's approval. It holds no secret
-  # and checks out no code. When the comment came after the push (Dependabot), the review
-  # re-runs this job, and `ci` with it, and no other job. It proves the account, the app and
-  # the commit, not which session posted the comment or that it was not edited.
+  # It is a review rule: a change to it needs the maintainer's approval. It holds only its
+  # read-only job token and checks out no code. When the comment came after the push
+  # (Dependabot), the review re-runs this job, and `ci` with it, and no other job. It proves
+  # the account, the app and the commit, not which session posted the comment or that it was
+  # not edited.
   # A new head needs a new review, except one that only merges main into a CLEAR head:
   # main's copy of scripts/independent-review.sh decides that (`carried`). It reads the
   # head as git objects in an empty repository; nothing of the head is checked out or run.
