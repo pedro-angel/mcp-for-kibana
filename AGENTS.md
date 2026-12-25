@@ -184,7 +184,7 @@ each new head of a PR, in this order:
 4. **CI is green** on the PR head, and it has no merge conflict. The ruleset requires the `ci`
    check, which passes only when every job in `ci.yml` passed, `review-gate` included;
    `publish-image` runs only on a push to `main` and is skipped on a PR.
-5. **The verdict is on the PR** as a comment: each criterion's result, what you did about the
+5. **The verdict for the final head is on the PR** as a comment: each criterion's result, what you did about the
    review's findings that may be public, and anything unusual (a rerun and why).
 
 A branch with no open PR may be pushed at any time. The git pre-push hook refuses a push to a
@@ -205,8 +205,10 @@ Three cases differ:
   what `git merge-tree` makes of the two parents, and repeated merges are walked back to the
   commit with the marker. A merge that resolved a conflict, or that brings in a change to the
   review rules from `main`, needs a new review. The reviewer has not seen how the PR fits the
-  new `main`; CI's tests check that. Before the first CLEAR, "Update branch" makes a head that
-  has none, so `review-gate` stays red until that head is CLEAR.
+  new `main`; CI's tests check that. Such a clean merge may also be pushed without a new GO, but
+  `make dod` must say GO on the PR's final head, with the verdict posted, before the PR merges.
+  Before the first CLEAR, "Update branch" makes a head that has none, so `review-gate` stays red
+  until that head is CLEAR.
 - **Dependabot** pushes its own heads, so they reach the PR first. The review takes the PR number
   instead of a folder, and `rerun <dir>` re-runs `review-gate` after its CLEAR.
 - **A contributor's fork** also pushes its own heads, and `ci` cannot pass on its PR, because the

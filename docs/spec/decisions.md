@@ -2343,7 +2343,8 @@ this ledger stands without them.
   so a pull request holds at most 10 recorded runs (about 30 files). Amends D69: `review-gate` also passes a
   head that only merges `main` into a CLEAR one, when `main` is what GitHub says, the
   tree is exactly what `git merge-tree` makes, and `main` brings in no change to the
-  review rules. `main`'s copy of the script decides that from git objects, with the
+  review rules. Such a head may be pushed without a new GO; the
+  final head still needs one, posted, before the merge. `main`'s copy of the script decides that from git objects, with the
   job's read-only token, and nothing of the head runs. After a review only
   `review-gate` is re-run, and `ci` after it, so a job that failed for another reason
   is looked at, not retried unseen. `main`'s ruleset requires `ci` alone (D67) since
