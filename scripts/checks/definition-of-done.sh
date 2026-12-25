@@ -82,7 +82,7 @@ cfg="${1:-dod.config}"
 # delete`). The value is anchored to the FIRST `=` so it matches `req()`'s
 # single-`=` grammar below. Keep `known` in sync with the criteria dispatched.
 known="unit_green ruff_clean types_clean import_contracts hygiene_hooks docs_strict \
-audit_clean sast_clean vocabulary_conformant image_smoke contract_green e2e_replay_green wheel_replay_green \
+audit_clean sast_clean vocabulary_conformant recordings_checked image_smoke contract_green e2e_replay_green wheel_replay_green \
 image_replay_green e2e_green streams_ephemeral fleet_ephemeral fleet_unaware_ephemeral changelog_entry"
 seen=" "
 while IFS= read -r line || [ -n "$line" ]; do            # tolerate a missing final newline
@@ -266,6 +266,22 @@ if req sast_clean;       then run sast_clean       uv run bandit -r src/ -ll -q;
 # beside it. hygiene_hooks runs the whole set; this names the one criterion the
 # gate reports separately, so a vocabulary failure is legible in the verdict.
 if req vocabulary_conformant; then run vocabulary_conformant uv run pre-commit run vocabulary-conformance --all-files; fi
+
+if req recordings_checked; then
+  # Every archived recording this branch changes (D73): against the published file, or against
+  # the local copy in the folder KIBANA_MCP_DOD_RECORDINGS, because the maintainer publishes
+  # only after the review, which needs the quick GO below. With neither it is NO-GO. ci.yml
+  # runs the same check against the published file only.
+  if recordings_reason=$(uv run python scripts/experiment/recordings.py check \
+      --changed-since "$(git merge-base origin/main HEAD 2>/dev/null)" \
+      --archives "${KIBANA_MCP_DOD_RECORDINGS:-}" 2>"$logdir/recordings_checked.log"); then
+    echo "  GO    recordings_checked  ($(printf '%s\n' "$recordings_reason" | sed -e ':a' -e '$!N' -e '$!ba' -e 's/\n/; /g'))"
+    record recordings_checked GO
+  else
+    echo "  NO-GO recordings_checked  ($(tail -n 1 "$logdir/recordings_checked.log"); log: $logdir/recordings_checked.log)"
+    record recordings_checked NO-GO; nogo=1
+  fi
+fi
 
 if req changelog_entry; then
   # Diff-based (D54): every path changed since `git merge-base HEAD origin/main`

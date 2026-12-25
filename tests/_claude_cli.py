@@ -171,11 +171,39 @@ def command(prompt, model, mcp_config, run_budget_usd=RUN_BUDGET_USD):
     ]
 
 
+# The longest line a reviewer's tool shows in full, in the UTF-16 units it counts.
+MAX_LINE = 2000
+
+
+def line_length(line):
+    return len(line.encode("utf-16-le")) // 2
+
+
+def fold(text):
+    """JSON or JSON Lines text with every long line cut into parts of at most 1,000 characters
+    (2,000 units at worst). A part after the first starts with a tab, which no line of JSON that
+    json.dumps or the CLI writes does, so `unfold` gives back exactly `text`."""
+    lines = []
+    for line in text.split("\n"):
+        if line_length(line) <= MAX_LINE:
+            lines.append(line)
+            continue
+        if "\n\t" in text:
+            raise ValueError("a line starts with a tab, so the text cannot be folded")
+        lines += [line[:1000], *("\t" + line[at:at + 999] for at in range(1000, len(line), 999))]
+    return "\n".join(lines)
+
+
+def unfold(text):
+    return text.replace("\n\t", "")
+
+
 def parse_stream(stdout):
     """Metrics of one stream-json transcript, from its init and first result
     event (the model's own end of turn)."""
     events = []
-    for line in stdout.splitlines():
+    # Not splitlines(): the CLI writes U+2028 inside a JSON string as it is.
+    for line in stdout.split("\n"):
         line = line.strip()
         if line.startswith("{"):
             try:
@@ -231,6 +259,18 @@ def parse_stream(stdout):
         "final_text": result.get("result"),
         "has_result": bool(result),
     }
+
+
+def is_valid(record):
+    """Whether a run counts: the harness finished it, the key did not leak, the model had
+    only this server's tools and all of them, and it ended its turn or ran out of time."""
+    return bool(
+        not record.get("harness_error")
+        and record.get("key_in_transcript") is False
+        and not record.get("non_server_tools")
+        and record.get("permission_denials") == 0
+        and (record.get("has_result") or record.get("timed_out"))
+    )
 
 
 def redact(text, api_key):

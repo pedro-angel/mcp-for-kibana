@@ -120,6 +120,20 @@ def test_only_a_push_to_main_publishes_the_image():
         assert found == ([*publishing] if name == "publish-image" else []), (name, found)
 
 
+def test_the_job_that_downloads_recordings_holds_no_secret():
+    """An archived recording is a download from outside the commit (D73)."""
+    job = _workflow()["jobs"]["recordings"]
+    assert job["permissions"] == {"contents": "read"}
+    assert "if" not in job, "a skipped check would let an unchecked archive through"
+    text = yaml.safe_dump(job, width=10_000)
+    assert "secrets." not in text and "github.token" not in text and "GH_TOKEN" not in text
+    checkout, check = job["steps"]
+    assert checkout["with"] == {"persist-credentials": False, "fetch-depth": 2}
+    assert check["run"] == (
+        "python3 scripts/experiment/recordings.py check --changed-since 'HEAD^1'"
+    )
+
+
 def test_the_published_image_is_the_smoke_tested_one():
     jobs = _workflow()["jobs"]
     saved = jobs["image"]["steps"]

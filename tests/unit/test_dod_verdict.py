@@ -406,6 +406,7 @@ _FAST = [
     "audit_clean",
     "sast_clean",
     "vocabulary_conformant",
+    "recordings_checked",
     "changelog_entry",
 ]
 
@@ -457,6 +458,52 @@ def test_the_quick_go_is_there_while_the_slow_suites_run(recording):
     assert (recording / "ignored-quick").read_text().split() == [head]
     assert "dod-go" not in (recording / "ignored-git").read_text().split()
     assert _recorded(recording, "dod-quick-go") == _recorded(recording) == [head]
+
+
+def _recordings_check(root: Path, body: str) -> dict[str, str]:
+    """Requires recordings_checked in dod.config; `uv` is a stub that notes its arguments."""
+    config = root / "dod.config"
+    config.write_text(
+        config.read_text().replace("recordings_checked = n/a", "recordings_checked = required")
+    )
+    (root / ".gitignore").write_text("ignored*\n")
+    bin_dir = root / "ignored-bin"
+    bin_dir.mkdir()
+    (bin_dir / "uv").write_text(f"#!/bin/sh\nprintf '%s|' \"$@\" > ignored-args\n{body}\n")
+    (bin_dir / "uv").chmod(0o755)
+    _git(root, "add", "-A")
+    _git(root, "commit", "-qm", "recordings")
+    _git(root, "update-ref", "refs/remotes/origin/main", "HEAD~1")
+    return {"PATH": f"{bin_dir}:{os.environ['PATH']}", "KIBANA_MCP_DOD_RECORDINGS": "/some/folder"}
+
+
+def test_the_recordings_check_gets_the_base_and_the_local_copies(recording, monkeypatch):
+    env = _recordings_check(recording, "echo 'ok: a, 55 runs (local copy)'; echo 'ok: b, 20 runs'")
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+    res = _gate(recording, "dod.config")
+    assert "GO    recordings_checked  (ok: a, 55 runs (local copy); ok: b, 20 runs)" in res.stdout
+    assert (recording / "ignored-args").read_text().split("|")[:-1] == [
+        "run", "python", "scripts/experiment/recordings.py", "check",
+        "--changed-since", _git(recording, "rev-parse", "origin/main"),
+        "--archives", "/some/folder",
+    ]
+
+
+def test_a_refused_recording_stops_the_run_before_the_quick_go(recording, monkeypatch):
+    env = _recordings_check(recording, "echo 'refused: block-a: no release' >&2; exit 1")
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+    res = _gate(recording, "dod.config")
+    assert res.returncode == 1
+    assert "NO-GO recordings_checked  (refused: block-a: no release; log: " in res.stdout
+    assert _verdict_json(recording)["criteria"]["recordings_checked"] == "NO-GO"
+    assert _recorded(recording, "dod-quick-go") == []
+
+
+def test_dod_config_requires_the_recordings_check():
+    config = (_GATE.parents[2] / "dod.config").read_text()
+    assert re.search(r"^recordings_checked = required$", config, re.M)
 
 
 def test_a_failed_slow_suite_leaves_the_quick_go_and_no_go(recording):

@@ -287,13 +287,7 @@ def test_claude_completes_task(task, run_index, creds, root_gateway, session_inf
             t.cleanup()
         except Exception as e:
             record["cleanup_error"] = repr(e)
-        record["valid"] = (
-            not record.get("harness_error")
-            and record.get("key_in_transcript") is False
-            and not record.get("non_server_tools")
-            and record.get("permission_denials") == 0
-            and (record.get("has_result") or record.get("timed_out"))
-        )
+        record["valid"] = cli.is_valid(record)
         record["wall_s"] = round(time.monotonic() - started, 1)
         record["ts_end"] = datetime.now(UTC).isoformat()
         run_dir.mkdir(parents=True, exist_ok=True)

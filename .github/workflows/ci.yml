@@ -190,6 +190,24 @@ jobs:
           echo "unit matrix result: $RESULT"
           [ "$RESULT" = "success" ]
 
+  # Checks the archived recordings a change touches (D73): downloads each release file and
+  # compares it with its manifest and summary. The download is untrusted, so the script limits
+  # its size, unpacks it with tarfile's "data" filter and runs nothing in it, and this job has
+  # no secret and a read-only token. HEAD^1 is the base of a pull request's merge commit, and
+  # the previous commit on main.
+  recordings:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Check the archived recordings that changed
+        run: python3 scripts/experiment/recordings.py check --changed-since 'HEAD^1'
+
   image:
     # Fork PRs must NOT run this job: `make build` does `docker build` (which
     # executes fork-authored Dockerfile RUN layers) and `docker run`. Restrict the
@@ -593,7 +611,7 @@ jobs:
   # tests/unit/test_ci_workflow.py keeps `needs` equal to every other job.
   ci:
     if: always()
-    needs: [pre-commit, python, unit, unit-all, image, publish-image, versions, contract, streams-ephemeral, fleet-ephemeral, fleet-unaware-ephemeral, dod-live, review-gate]
+    needs: [pre-commit, python, unit, unit-all, recordings, image, publish-image, versions, contract, streams-ephemeral, fleet-ephemeral, fleet-unaware-ephemeral, dod-live, review-gate]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions: {}

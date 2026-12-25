@@ -123,6 +123,10 @@ fleet-unaware-ephemeral: | $(GIT_HOOKS) ## Certify uninstall_package's awareness
 fleet-unaware-ephemeral-clean: ## Force-remove a leaked fleet-unaware stack (project mcp-for-kibana-fleet-unaware)
 	cd elastic-start-local && docker compose -p mcp-for-kibana-fleet-unaware down -v --remove-orphans || true
 
+.PHONY: recordings-check
+recordings-check: ## Check the archived recordings this branch changes against their published release files (downloads them)
+	uv run python scripts/experiment/recordings.py check --changed-since "$$(git merge-base origin/main HEAD)"
+
 # --- Code quality ----------------------------------------------------------
 
 .PHONY: hooks

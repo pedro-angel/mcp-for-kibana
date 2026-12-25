@@ -43,6 +43,7 @@ from fastmcp import Client  # noqa: E402
 
 from kibana_mcp.config import Settings, Tier  # noqa: E402
 from kibana_mcp.server import build_server  # noqa: E402
+from tests._claude_cli import unfold  # noqa: E402
 from tests._toolbox_tasks import TOOLBOX_TASKS, marker_hex  # noqa: E402
 from tests.fakes import FakeGateway  # noqa: E402
 
@@ -52,7 +53,8 @@ _TRANSCRIPTS = Path(__file__).parent / "transcripts"
 
 def _events(path):
     out = []
-    for line in path.read_text().splitlines():
+    # Not splitlines(): the CLI writes U+2028 inside a JSON string as it is.
+    for line in unfold(path.read_text()).split("\n"):
         line = line.strip()
         if line.startswith("{"):
             try:
@@ -177,7 +179,7 @@ def schema_rejected(steps, schemas):
 
 def convert(run_dir):
     run_dir = Path(run_dir)
-    record = json.loads((run_dir / "record.json").read_text())
+    record = json.loads(unfold((run_dir / "record.json").read_text()))
     task = TOOLBOX_TASKS.get(record.get("task"))
     if task is None or not task.replayed:
         raise SystemExit(f"task {record.get('task')!r} is not a replayed per-toolbox task")

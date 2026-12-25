@@ -80,6 +80,81 @@ Each run writes `prompt.txt`, `transcript.jsonl` (stream-json),
 appends its record to `runs.jsonl`. Summarise a directory with
 `uv run python scripts/experiment/claude_e2e_report.py <dir>`.
 
+### Archiving a large block of recorded runs
+
+A pull request holds at most 10 recorded runs, because its review reads every changed file in
+full. Its tool cuts a line after 2,000 characters, and a transcript has longer ones, so break them
+before you commit up to 10 runs:
+
+```bash
+uv run python scripts/experiment/recordings.py fold scripts/experiment/runs/claude-e2e/my-block-2027-01-15
+```
+
+`fold` checks the block as `pack` does (so run it while the stack's key is still in
+`elastic-start-local/.env.seed`), then adds a line break and a tab inside each long line of its
+`.json` and `.jsonl` files. JSON has no raw tab inside a string and the harness starts no line
+with one, so removing those pairs gives the recording back exactly, and the scripts that read runs
+do that. `make recordings-check`, `make dod` and CI refuse a longer line in run data that a change
+touches.
+
+A larger block (a full `make test-e2e` is 55 runs) is one file on a GitHub release, and the
+pull request holds its manifest and summary (D73).
+
+1. **Record outside the repository**, on a stack started for this and destroyed after it. The
+   folder's name is the block's name: lower-case letters, digits and single hyphens.
+
+   ```bash
+   CLAUDE_E2E_OUT=/tmp/recordings/my-block-2027-01-15 make test-e2e
+   ```
+
+2. **Pack**, while the stack's key is still in `elastic-start-local/.env.seed`: the script looks
+   for that key's value, and for the value of every credential in the shell. `pack` writes the
+   archive to the second folder, and `recording.json` and `SUMMARY.md` to
+   `scripts/experiment/runs/claude-e2e/<block>/`. When it refuses, the message says what it found
+   and where, never the value. It also refuses a run with a `stderr.txt`: read that file, and
+   delete it when the run is good without it.
+
+   ```bash
+   uv run python scripts/experiment/recordings.py pack /tmp/recordings/my-block-2027-01-15 /tmp/recordings/archives
+   ```
+
+3. **Revoke the key**: `scripts/stack.sh down` deletes the stack and the key with it.
+4. **Commit the two files** and take the commit through the gate and the review (`AGENTS.md`,
+   "Merging a PR"). Do not push yet: CI needs the published file. Until then the gate checks the
+   copy that `pack` wrote, in the folder named here:
+
+   ```bash
+   KIBANA_MCP_DOD_RECORDINGS=/tmp/recordings/archives KIBANA_MCP_DOD_CYCLE_STACK=1 make dod
+   ```
+5. **The maintainer publishes the archive** once the review is CLEAR, with the two commands that
+   `pack` printed: `gh release create` makes a draft with the file, and `gh release edit`
+   publishes it. The tag is `recording-<block>`, which starts no workflow (the release workflow
+   runs on `v*.*.*`), and the release is never marked as the latest one.
+6. **Check the published file, then push**: `make recordings-check`. The `recordings` job of CI
+   does the same.
+
+When a later change gives `recording.json` or `SUMMARY.md` another format, or changes how the
+summary is worded, write both again from the published archive, in the same pull request:
+
+```bash
+uv run python scripts/experiment/recordings.py rewrite scripts/experiment/runs/claude-e2e/*/recording.json
+```
+
+`rewrite` first checks the archive as `check` does, and it keeps the SHA-256 of the manifest. An
+archive from before a new metric of `parse_stream` stays valid; a new block needs every metric.
+
+A published archive is never replaced: its SHA-256 is in the manifest. A corrected block gets a
+new name. To turn an archived run into a replay transcript, commit that run's folder too:
+`record_claude_turn.py` reads runs in the repository only.
+
+The check shows that the summary and the manifest follow from the archived runs, and that the
+numbers of each record follow from its transcript. Whether a run passed was scored against the
+live Kibana, so for that the record is the only source, as it is for a run that the time limit or
+an error of the harness ended.
+
+The script knows the blocks of this tier. The studies under `scripts/experiment/` have other files
+and analyses, so a new one needs its own checks there before its runs can be archived.
+
 ### Exporting the server's spans from the Claude tier (default off)
 
 The server writes one span per tool call when `KIBANA_MCP_OTEL_ENABLED` is on

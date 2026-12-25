@@ -272,6 +272,31 @@ def test_parse_stream():
     assert out["permission_denials"] == 0 and out["has_result"]
 
 
+def test_parse_stream_reads_a_line_with_a_line_separator_in_a_string():
+    event = {"type": "result", "subtype": "success", "result": "a\u2028b"}
+    out = cli.parse_stream(json.dumps(event, ensure_ascii=False) + "\n")
+    assert out["final_text"] == "a\u2028b" and out["has_result"]
+
+
+@pytest.mark.parametrize(
+    ("changes", "valid"),
+    [
+        ({}, True),
+        ({"has_result": False, "timed_out": True}, True),
+        ({"has_result": False}, False),
+        ({"harness_error": "x"}, False),
+        ({"key_in_transcript": True}, False),
+        ({"key_in_transcript": None}, False),
+        ({"non_server_tools": ["Bash"]}, False),
+        ({"permission_denials": 1}, False),
+    ],
+)
+def test_which_runs_count(changes, valid):
+    record = {"key_in_transcript": False, "non_server_tools": [], "permission_denials": 0,
+              "has_result": True, "timed_out": False}
+    assert cli.is_valid(record | changes) is valid
+
+
 def test_parse_stream_flags_foreign_tools_and_denials():
     events = [
         {"type": "system", "subtype": "init", "tools": ["Bash", "mcp__mcp-for-kibana__list_spaces"]},

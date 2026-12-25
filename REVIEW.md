@@ -114,5 +114,15 @@ Report nothing about formatting and lint that `ruff` and the pre-commit hooks en
 anything a green CI run already proves. For recorded run data under `scripts/experiment/runs/` and
 replay transcripts under `tests/e2e_replay/transcripts/`, check that they were recorded, not
 hand-edited, and report nothing else about their content. A changed file among all of these is
-still read in full, so a PR that adds recorded runs holds at most 10 of them (about 30 files); a
-larger block goes in several PRs.
+still read in full, so a PR that adds recorded runs holds at most 10 of them (about 30 files), as
+text. In a run's `.json` and `.jsonl` files, a line break followed by a tab is not part of the
+recording: `recordings.py fold` puts it there to keep lines at 2,000 characters or less.
+
+A larger block is archived outside the repository (`AGENTS.md`, "Archived recordings"), and the PR
+holds its `recording.json` and `SUMMARY.md`. You read those two and not the raw runs, which only
+`scripts/experiment/recordings.py` checks; say so in the report. These are 🔴:
+
+- a compressed or binary recording in the PR, or more than 10 runs as files;
+- a claim in the PR, the docs or a decision that the summary does not support;
+- a key added to `scripts/experiment/recording_keys.json` whose name stands for a credential or
+  for a person or account, or one put under `text` there although no run needs text under it.

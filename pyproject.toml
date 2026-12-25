@@ -104,6 +104,12 @@ docs = { requires-python = ">=3.13" }
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
+# The recorded runs are evidence in the repository, not part of the package: they
+# made the source package about 20 times larger, and the wheel built from it does not
+# need them. The tests do need them, and git, so they stay in the repository too.
+[tool.hatch.build.targets.sdist]
+exclude = ["/scripts/experiment/runs", "/tests"]
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/kibana_mcp"]
 
