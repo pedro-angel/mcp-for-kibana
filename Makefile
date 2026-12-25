@@ -37,6 +37,7 @@ setup: | $(PUSH_HOOK) ## Install dev env: uv sync + git hooks (re-run after uv s
 	uv sync --group docs
 	$(HOOKS_INSTALL)
 	@command -v jq >/dev/null || echo "make setup: install jq, which the unit tests and the pre-push hook need (apt-get install jq, brew install jq)"
+	@git --attr-source=HEAD version >/dev/null 2>&1 || echo "make setup: install git 2.41 or newer, which the unit tests and the review script need (this is $$(git version))"
 
 .PHONY: git-hooks
 git-hooks:

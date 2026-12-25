@@ -22,7 +22,7 @@ version section.
   into a CLEAR head, without a conflict, keeps it. The reviewer's report lists the
   review-rule changes, and the PR template asks for them. A pull request holds at most
   10 recorded runs, because the review reads every changed file in full (D71). `make setup` says when
-  `jq`, which the unit tests need, is missing.
+  `jq` is missing or git is older than 2.41; the unit tests need both.
 - **`ci` checks for the independent review's CLEAR comment.** A new
   `review-gate` job in `ci.yml` passes only when `pedro-angel` posted, through
   the Claude GitHub App, a comment ending in a CLEAR marker for the PR's exact

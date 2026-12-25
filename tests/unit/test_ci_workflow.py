@@ -348,6 +348,8 @@ def test_review_gate_fails_on_space_around_the_marker_on_its_line(tmp_path):
 
 def test_review_gate_keeps_the_clear_on_a_clean_merge_of_main_by_mains_script(tmp_path):
     # scripts/test_independent_review.py covers what counts as a clean merge.
+    supported = subprocess.run(["git", "--attr-source=HEAD", "version"], capture_output=True)
+    assert supported.returncode == 0, "install git 2.41 or newer: the review script needs it"
     origin = tmp_path / "origin"
     origin.mkdir()
     env = {

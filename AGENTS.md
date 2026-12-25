@@ -197,7 +197,7 @@ other push the hook asks GitHub about the branch, so it needs `gh`, signed in, a
 a branch with no PR. In a checkout without the script (a branch from before it) the hook fetches
 `main` and runs its copy. Never push with `--no-verify`.
 
-Two cases differ:
+Three cases differ:
 
 - **A head that only merges `main`** into a CLEAR head, without a conflict, keeps that CLEAR and
   needs no new review ("Update branch", or a local merge you push with `push`). `review-gate`
@@ -209,6 +209,11 @@ Two cases differ:
   has none, so `review-gate` stays red until that head is CLEAR.
 - **Dependabot** pushes its own heads, so they reach the PR first. The review takes the PR number
   instead of a folder, and `rerun <dir>` re-runs `review-gate` after its CLEAR.
+- **A contributor's fork** also pushes its own heads, and `ci` cannot pass on its PR, because the
+  image and live tiers don't run there. Review it first by PR number, as for Dependabot, since
+  that runs none of its code. After a CLEAR, fetch that commit (`git fetch origin
+  pull/<number>/head`) into a branch of this repository and take it through steps 1 to 5 as a
+  new PR that links to the contributor's.
 
 Merge **one PR at a time** with a merge commit, then wait for `main`'s CI on that merge
 commit before merging the next. Never rewrite history on someone else's branch, never skip or

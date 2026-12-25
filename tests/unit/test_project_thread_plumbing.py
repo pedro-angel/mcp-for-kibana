@@ -111,6 +111,24 @@ def test_the_pre_push_hook_goes_into_a_clone_of_this_repository_not_of_a_fork(
         assert os.access(hook, os.X_OK) and "independent-review.sh pre-push" in hook.read_text()
 
 
+@pytest.mark.parametrize("code,said", ((0, False), (129, True)))
+def test_setup_says_when_git_is_too_old_for_the_review_script(tmp_path, code, said):
+    # 129 is git's exit code for an option it does not know.
+    stub = tmp_path / "bin"
+    stub.mkdir()
+    for name, body in (
+            ("uv", "exit 0"),
+            ("git", f'case "$1" in --attr-source=*) exit {code} ;; version) echo git version 2.39.5 ;;'
+                    " *) exit 1 ;; esac")):
+        (stub / name).write_text(f"#!/bin/sh\n{body}\n")
+        (stub / name).chmod(0o755)
+    shutil.copy(_ROOT / "Makefile", tmp_path / "Makefile")
+    env = _env(GITHUB_ACTIONS="true", PATH=f"{stub}:{os.environ['PATH']}")
+    out = subprocess.run(["make", "setup"], cwd=tmp_path, env=env,
+                         capture_output=True, text=True, check=True).stdout
+    assert ("install git 2.41 or newer" in out and "git version 2.39.5" in out) == said, out
+
+
 def _code_lines(text):
     return [line for line in text.splitlines() if not line.lstrip().startswith("#")]
 

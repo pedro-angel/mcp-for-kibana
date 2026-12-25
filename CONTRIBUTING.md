@@ -30,9 +30,8 @@ participating, you are expected to uphold these standards.
   downloads one
 - **[uv](https://docs.astral.sh/uv/)** for dependency and environment management
 - **Docker** (with Compose) to run the local Elastic stack for contract/e2e tests
-- **git**
-- **jq** (the unit tests run the scripts of two CI jobs, which use it; `make setup` says when
-  it is missing)
+- **git 2.41+** and **jq** (the unit tests run the scripts of two CI jobs, which use them;
+  `make setup` says when jq is missing or git is older)
 
 ## Development Setup
 
