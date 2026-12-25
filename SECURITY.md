@@ -4,7 +4,8 @@
 
 | Version | Supported          |
 |---------|--------------------|
-| 0.1.x   | ✅ Current          |
+| 0.7.x   | ✅ Current          |
+| < 0.7   | ❌ Upgrade to 0.7.x |
 
 ## Reporting a Vulnerability
 

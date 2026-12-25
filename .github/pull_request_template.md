@@ -11,6 +11,11 @@ Describe what this PR changes and why.
 - [ ] I updated docs (`docs/`) and `docs/tools.md` if the tool surface changed
 - [ ] I added a `CHANGELOG.md` entry under `[Unreleased]` if user-visible
 
+## Review-rule changes
+
+If this PR changes a review rule (`AGENTS.md`, "The independent review" lists them), list each
+rule change here, in words that are safe in public. Otherwise write "None".
+
 ## Validation
 
 List the commands you ran and their key outcomes.

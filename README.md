@@ -286,6 +286,9 @@ instead of letting the author self-certify:
 make dod         # GO/NO-GO over all declared criteria (definition-of-done.sh)
 ```
 
+It runs the fast checks first, and stops before the suites that need Docker or a
+live stack when one fails.
+
 Every tier needing infrastructure is excluded from the default selection
 (`addopts` in `pyproject.toml`), so a bare `pytest` never silently depends on a
 stack. CI (`ci.yml`) splits accordingly: its fast jobs run the content gates (lint,

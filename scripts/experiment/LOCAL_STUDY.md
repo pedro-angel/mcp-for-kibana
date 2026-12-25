@@ -297,6 +297,9 @@ git pull --no-rebase && git push
 Never pass `--no-verify`. If the large-file hook rejects a file, stop and look
 at that run: a file over 1 MB means a runaway model output, which is a finding.
 
+A pull request that adds records holds at most 10 runs, because its review reads every
+changed file in full (`AGENTS.md`, "Merging a PR"). Split a larger block over several.
+
 ### 11. Analyse, and cross-check with Honeycomb
 
 ```bash

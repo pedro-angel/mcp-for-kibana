@@ -59,6 +59,10 @@ _EXEMPT = {
     # path is passed as an argument instead), so its header keeps upstream's
     # wording. Patching it here would defeat the point of vendoring it unforked.
     "scripts/checks/vocabulary-conformance.sh",
+    # The review export renames a pull request's Claude configuration, so the script and its
+    # test name those files. They do not refer to one of this repository.
+    "scripts/independent-review.sh",
+    "scripts/test_independent_review.py",
 }
 
 

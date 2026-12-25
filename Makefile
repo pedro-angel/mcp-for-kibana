@@ -23,15 +23,28 @@
 # `git archive` export) and when `core.hooksPath` is set, where `pre-commit install`
 # refuses: there the hooks are the developer's to manage, and no tool target may fail on it.
 HOOKS_INSTALL = uv run pre-commit install --hook-type pre-commit --hook-type commit-msg
-GIT_HOOKS := $(if $(GITHUB_ACTIONS)$(shell git config --get core.hooksPath 2>/dev/null),,$(addsuffix /commit-msg,$(shell git rev-parse --git-path hooks 2>/dev/null)))
+COMMIT_HOOKS := $(if $(GITHUB_ACTIONS)$(shell git config --get core.hooksPath 2>/dev/null),,$(addsuffix /commit-msg,$(shell git rev-parse --git-path hooks 2>/dev/null)))
+# The pre-push hook (AGENTS.md, "Merging a PR") runs the review script, not pre-commit,
+# which checks only the first branch of a push. Installing it needs only git and is quick, so
+# it runs every time and repairs a missing or old hook. The script itself skips a clone
+# of a fork, a set `core.hooksPath` and another tool's hook.
+PUSH_HOOK := $(if $(GITHUB_ACTIONS),,git-hooks)
+# What every target that commits, tests or pushes needs first.
+GIT_HOOKS := $(COMMIT_HOOKS) $(PUSH_HOOK)
 
 .PHONY: setup
-setup: ## Install dev env: uv sync + git hooks (re-run after uv sync replaces .venv)
+setup: | $(PUSH_HOOK) ## Install dev env: uv sync + git hooks (re-run after uv sync replaces .venv)
 	uv sync --group docs
 	$(HOOKS_INSTALL)
+	@command -v jq >/dev/null || echo "make setup: install jq, which the unit tests and the pre-push hook need (apt-get install jq, brew install jq)"
+	@git --attr-source=HEAD version >/dev/null 2>&1 || echo "make setup: install git 2.41 or newer, which the unit tests and the review script need (this is $$(git version))"
+
+.PHONY: git-hooks
+git-hooks:
+	@scripts/independent-review.sh install-hook
 
 # Not a phony target: it exists exactly when the hooks are installed.
-$(GIT_HOOKS):
+$(COMMIT_HOOKS):
 	$(HOOKS_INSTALL)
 
 # --- Local test stack (docker) -------------------------------------------
@@ -67,27 +80,27 @@ test: | $(GIT_HOOKS) ## Run unit tests with coverage (no stack; fail_under lives
 	uv run pytest -q --cov=kibana_mcp --cov-report=term-missing
 
 .PHONY: test-contract
-test-contract: ## Run contract tests (starts and seeds the stack itself)
+test-contract: | $(GIT_HOOKS) ## Run contract tests (starts and seeds the stack itself)
 	scripts/stack.sh up && scripts/stack.sh seed && uv run pytest -m contract -q
 
 .PHONY: test-contract-ci
-test-contract-ci: ## Contract tests against an ALREADY-provisioned stack (no stack-start). CI's contract job now certifies via the DoD gate (.github/dod/ci-contract.config), which runs this same pytest selection.
+test-contract-ci: | $(GIT_HOOKS) ## Contract tests against an ALREADY-provisioned stack (no stack-start). CI's contract job now certifies via the DoD gate (.github/dod/ci-contract.config), which runs this same pytest selection.
 	uv run pytest -m contract -q
 
 .PHONY: test-e2e
-test-e2e: ## Live-model tier: Claude via `claude -p`, only this server's tools, runs the tasks in scripts/experiment/CLAUDE_E2E.md (needs Claude sign-in; model/runs/budget via CLAUDE_E2E_* — see docs/e2e-setup.md)
+test-e2e: | $(GIT_HOOKS) ## Live-model tier: Claude via `claude -p`, only this server's tools, runs the tasks in scripts/experiment/CLAUDE_E2E.md (needs Claude sign-in; model/runs/budget via CLAUDE_E2E_* — see docs/e2e-setup.md)
 	scripts/stack.sh up && scripts/stack.sh seed && uv run pytest -m e2e_claude -q
 
 .PHONY: test-e2e-local
-test-e2e-local: ## Live-model tier on a small local model in LM Studio (LMSTUDIO_MODEL required — see docs/e2e-setup.md)
+test-e2e-local: | $(GIT_HOOKS) ## Live-model tier on a small local model in LM Studio (LMSTUDIO_MODEL required — see docs/e2e-setup.md)
 	scripts/stack.sh up && scripts/stack.sh seed && uv run pytest -m e2e -q
 
 .PHONY: test-e2e-replay
-test-e2e-replay: ## Replay the RECORDED real-model turns (every toolbox) through a real MCP client (stack only — no LLM, so this one runs in CI)
+test-e2e-replay: | $(GIT_HOOKS) ## Replay the RECORDED real-model turns (every toolbox) through a real MCP client (stack only — no LLM, so this one runs in CI)
 	scripts/stack.sh up && scripts/stack.sh seed && uv run pytest -m e2e_replay -q
 
 .PHONY: streams-ephemeral
-streams-ephemeral: ## Certify streams disable/enable on an isolated ephemeral stack (up -> pytest -m ephemeral -> down); part of the DoD gate
+streams-ephemeral: | $(GIT_HOOKS) ## Certify streams disable/enable on an isolated ephemeral stack (up -> pytest -m ephemeral -> down); part of the DoD gate
 	scripts/ephemeral_stack.sh
 
 .PHONY: streams-ephemeral-clean
@@ -95,7 +108,7 @@ streams-ephemeral-clean: ## Force-remove a leaked ephemeral stack (project mcp-f
 	cd elastic-start-local && docker compose -p mcp-for-kibana-ephemeral down -v --remove-orphans || true
 
 .PHONY: fleet-ephemeral
-fleet-ephemeral: ## Battle-test fleet agent-lifecycle tools on an isolated 2-agent ephemeral stack (up -> pytest -m fleet_ephemeral -> down); stop the dev stack first
+fleet-ephemeral: | $(GIT_HOOKS) ## Battle-test fleet agent-lifecycle tools on an isolated 2-agent ephemeral stack (up -> pytest -m fleet_ephemeral -> down); stop the dev stack first
 	scripts/fleet_ephemeral.sh
 
 .PHONY: fleet-ephemeral-clean
@@ -103,7 +116,7 @@ fleet-ephemeral-clean: ## Force-remove a leaked fleet-ephemeral stack (project m
 	cd elastic-start-local && docker compose -p mcp-for-kibana-fleet-ephemeral down -v --remove-orphans || true
 
 .PHONY: fleet-unaware-ephemeral
-fleet-unaware-ephemeral: ## Certify uninstall_package's awareness-off guards on an isolated Fleet stack with space awareness OFF (up -> pytest -m fleet_unaware -> down); stop the dev stack first
+fleet-unaware-ephemeral: | $(GIT_HOOKS) ## Certify uninstall_package's awareness-off guards on an isolated Fleet stack with space awareness OFF (up -> pytest -m fleet_unaware -> down); stop the dev stack first
 	scripts/fleet_unaware_ephemeral.sh
 
 .PHONY: fleet-unaware-ephemeral-clean
@@ -153,12 +166,12 @@ dod: | $(GIT_HOOKS) ## Run the Definition-of-Done gate (GO/NO-GO over dod.config
 	scripts/checks/definition-of-done.sh
 
 .PHONY: build
-build: ## Build the Docker image and smoke-test it (SMOKE_PORT overrides 18300)
+build: | $(GIT_HOOKS) ## Build the Docker image and smoke-test it (SMOKE_PORT overrides 18300)
 	scripts/checks/image-build.sh mcp-for-kibana:dev
 	scripts/checks/image-smoke.sh mcp-for-kibana:dev
 
 .PHONY: package
-package: ## Build the wheel and smoke-test it from outside the repo
+package: | $(GIT_HOOKS) ## Build the wheel and smoke-test it from outside the repo
 	scripts/checks/wheel-smoke.sh
 
 # --- Cleanup ------------------------------------------------------------------

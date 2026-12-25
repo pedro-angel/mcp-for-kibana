@@ -71,3 +71,13 @@ repos:
     hooks:
       - id: zizmor
         args: [--no-progress, --offline]
+
+  # ---- this repository's own scripts (D71) -----------------------------------
+  - repo: local
+    hooks:
+      - id: test-independent-review
+        name: scripts/independent-review.sh exports, judges and posts as AGENTS.md says
+        entry: scripts/test_independent_review.py
+        language: python
+        pass_filenames: false
+        files: ^(scripts/(independent-review\.sh|test_independent_review\.py|checks/definition-of-done\.sh)|Makefile|AGENTS\.md|\.claude/agents/pr-reviewer\.md|\.github/workflows/ci\.yml)$

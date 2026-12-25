@@ -12,12 +12,27 @@ version section.
 
 ### Added
 
+- **The checks of a pull request run before the push.** `scripts/independent-review.sh`
+  hands a commit to the independent review, exports it for the reviewer, checks the
+  report, posts the CLEAR comment and re-runs only the `Independent review` check. A
+  new pull request is opened from the issue that holds that comment, so its first CI
+  run finds it. `make dod` runs its fast checks first, stops there when one fails, and
+  otherwise records a quick GO, which is enough to start the review while the slow
+  suites run. At the end it records its GO for the commit, and a git pre-push hook, which
+  the make targets install except in a clone of a fork, refuses a push to a branch
+  with an open pull request without that GO and a CLEAR. A head that only merges `main`
+  into a CLEAR head, without a conflict, keeps it. The reviewer's report lists the
+  review-rule changes, and the PR template asks for them. A pull request holds at most
+  10 recorded runs, because the review reads every changed file in full (D71). `make setup` says when
+  `jq` is missing or git is older than 2.41; the unit tests need both.
 - **`ci` checks for the independent review's CLEAR comment.** A new
   `review-gate` job in `ci.yml` passes only when `pedro-angel` posted, through
   the Claude GitHub App, a comment ending in a CLEAR marker for the PR's exact
   head commit, so every push needs a new one. `AGENTS.md` and `REVIEW.md`
   describe the review and add rules for CI secrets, public text and security
-  issues (D69).
+  issues (D69). The reviewer agent only reads files and no longer runs code. A
+  manual `ci.yml` run on a branch other than `main` always fails `ci`, because it
+  has no pull request to check.
 - **zizmor audits the workflows.** The scanner runs as a pre-commit hook and in
   CI. Its first findings are fixed: checkouts do not persist the job's token,
   the image push reads its values from environment variables instead of
@@ -32,6 +47,10 @@ version section.
   listed. Run by hand against 0.7.0, it listed 27 tools.
 
 ### Changed
+
+- **`SECURITY.md` names the current release line as supported.** It still said
+  `0.1.x`; it now says `0.7.x`, and a unit test ties it to the version in
+  `pyproject.toml`.
 
 - **The container image is built and published by two CI jobs.** `image` builds and
   smoke-tests it with read access only, on pull requests and `main`. The new
