@@ -345,8 +345,8 @@ def recording(repo):
     return repo
 
 
-def _recorded(root: Path) -> list[str]:
-    folder = root / ".git" / "dod-go"
+def _recorded(root: Path, folder_name: str = "dod-go") -> list[str]:
+    folder = root / ".git" / folder_name
     return sorted(f.name for f in folder.iterdir()) if folder.exists() else []
 
 
@@ -387,3 +387,94 @@ def test_a_go_that_cannot_be_recorded_is_no_verdict(recording):
     (recording / ".git" / "dod-go").write_text("a file where the folder goes\n")
     res = _gate(recording, "dod.config")
     assert res.returncode == 2 and "VERDICT" not in res.stdout, res.stdout
+
+
+# --- the fast checks come first, and record a quick GO (D71) ------------------
+
+
+_FAST = [
+    "unit_green",
+    "ruff_clean",
+    "types_clean",
+    "import_contracts",
+    "hygiene_hooks",
+    "docs_strict",
+    "audit_clean",
+    "sast_clean",
+    "vocabulary_conformant",
+    "changelog_entry",
+]
+
+
+def _slow_suite(root: Path, body: str) -> None:
+    """Requires streams_ephemeral in both configs; its script is a stub that leaves a trace."""
+    script = root / "scripts" / "ephemeral_stack.sh"
+    script.write_text(f"#!/bin/sh\ntouch ignored-slow-ran\n{body}\n")
+    script.chmod(0o755)
+    (root / "elastic-start-local").mkdir()
+    (root / "elastic-start-local" / ".env.ephemeral.example").write_text("ES_LOCAL_VERSION=9.9.9\n")
+    (root / ".gitignore").write_text("ignored*\n")
+    for name in ("dod.config", "t.config"):
+        config = root / name
+        config.write_text(
+            config.read_text().replace("streams_ephemeral = n/a", "streams_ephemeral = required")
+        )
+    _git(root, "add", "-A")
+    _git(root, "commit", "-qm", "slow suite")
+
+
+def test_every_fast_check_is_dispatched_before_the_stop_and_every_other_one_after():
+    before, after = _GATE.read_text().split('\nif [ "$nogo" -ne 0 ]; then\n  stopped=true\n')
+    dispatched = [re.findall(r"^if req (\w+);", part, re.M) for part in (before, after)]
+    assert sorted(dispatched[0]) == sorted(_FAST)
+    assert sorted(dispatched[1]) == sorted(set(_known()) - set(_FAST))
+
+
+def test_a_failed_fast_check_stops_the_run_before_the_slow_suites(recording):
+    _stub(recording, "exit 1")
+    _slow_suite(recording, "echo '1 passed'")
+    res = _gate(recording, "dod.config")
+    assert res.returncode == 1 and "stopping before the slow suites" in res.stdout, res.stdout
+    assert _verdict_line(res.stdout).startswith("VERDICT: NO-GO")
+    assert not (recording / "ignored-slow-ran").exists()
+    criteria = _verdict_json(recording)["criteria"]
+    assert criteria["changelog_entry"] == "NO-GO"
+    assert criteria["streams_ephemeral"] == "not run" and criteria["fleet_ephemeral"] == "n/a"
+    assert _recorded(recording, "dod-quick-go") == _recorded(recording) == []
+
+
+def test_the_quick_go_is_there_while_the_slow_suites_run(recording):
+    _slow_suite(
+        recording, "ls .git/dod-quick-go > ignored-quick; ls .git > ignored-git; echo '1 passed'"
+    )
+    res = _gate(recording, "dod.config")
+    assert res.returncode == 0, res.stdout + res.stderr
+    head = _git(recording, "rev-parse", "HEAD")
+    assert (recording / "ignored-quick").read_text().split() == [head]
+    assert "dod-go" not in (recording / "ignored-git").read_text().split()
+    assert _recorded(recording, "dod-quick-go") == _recorded(recording) == [head]
+
+
+def test_a_failed_slow_suite_leaves_the_quick_go_and_no_go(recording):
+    _slow_suite(recording, "exit 1")
+    assert _gate(recording, "dod.config").returncode == 1
+    assert _recorded(recording, "dod-quick-go") == [_git(recording, "rev-parse", "HEAD")]
+    assert _recorded(recording) == []
+
+
+@pytest.mark.parametrize("config", ["t.config", "dod.config"])
+def test_no_quick_go_over_another_config_or_uncommitted_work(recording, config):
+    _slow_suite(recording, "echo '1 passed'")
+    if config == "dod.config":
+        (recording / "helper.py").write_text("y = 1\n")
+    assert _gate(recording, config).returncode == 0
+    assert _recorded(recording, "dod-quick-go") == []
+
+
+def test_no_quick_go_when_a_fast_check_changed_the_tree(recording):
+    _stub(recording, "echo 'y = 2' > edited_mid_run.py; echo 'stub ok'")
+    _git(recording, "commit", "-qam", "editing stub")
+    res = _gate(recording, "dod.config")
+    assert res.returncode == 1 and "no quick GO is recorded" in res.stdout, res.stdout
+    assert "NO-GO tree_stable" in res.stdout
+    assert _recorded(recording, "dod-quick-go") == []

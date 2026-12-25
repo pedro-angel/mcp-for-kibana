@@ -2333,7 +2333,11 @@ this ledger stands without them.
   push that puts a commit on it, and CI repeats them, so a red run means something
   unexpected happened. For each head: `make dod` says GO over `dod.config` on the
   clean commit, which records it; the independent review (D69) is CLEAR for that
-  commit; then it is pushed. The mechanical steps are one tested script,
+  commit; then it is pushed. The gate runs its fast checks first (no Docker, no live
+  stack) and stops there when one fails, because the slow suites take about half an
+  hour. When they pass it records a quick GO, kept apart from the GO: the hand-over to
+  the review accepts it, so the review runs while the slow suites do, and the push
+  still needs the GO. A CLEAR for a commit whose slow suites then fail is spent. The mechanical steps are one tested script,
   `scripts/independent-review.sh`, because until now each review session wrote them
   again from the text of `AGENTS.md`. A later head goes to the review as a git
   bundle; a new pull request is opened from an issue that already holds the CLEAR

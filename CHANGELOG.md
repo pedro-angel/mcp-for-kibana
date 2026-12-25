@@ -16,7 +16,9 @@ version section.
   hands a commit to the independent review, exports it for the reviewer, checks the
   report, posts the CLEAR comment and re-runs only the `Independent review` check. A
   new pull request is opened from the issue that holds that comment, so its first CI
-  run finds it. `make dod` records its GO for the commit, and a git pre-push hook, which
+  run finds it. `make dod` runs its fast checks first, stops there when one fails, and
+  otherwise records a quick GO, which is enough to start the review while the slow
+  suites run. At the end it records its GO for the commit, and a git pre-push hook, which
   the make targets install except in a clone of a fork, refuses a push to a branch
   with an open pull request without that GO and a CLEAR. A head that only merges `main`
   into a CLEAR head, without a conflict, keeps it. The reviewer's report lists the

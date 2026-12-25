@@ -12,6 +12,13 @@
 # the content tree id (uncommitted and untracked work included) and clean/dirty,
 # and a tree that changed during the run is NO-GO (tree_stable). A GO certifies
 # commit <sha> only when `git rev-parse <sha>^{tree}` equals the recorded tree id.
+#
+# The fast checks (everything up to changelog_entry below: no Docker, no live stack) run first.
+# When one fails, the run stops before the slow suites, which then read "not run" in
+# verdict.json. When they pass, a run over dod.config on a clean commit records a quick GO for
+# that commit, so the independent review can start while the slow suites run; the GO is
+# recorded only at the end (D71).
+#
 # contract and the replays need local infrastructure: scripts/stack.sh up && seed (at
 # the pinned Kibana version: the gate refuses another line, D53), and docker for
 # image_smoke and image_replay_green. e2e_green (the live model, `claude -p`) is
@@ -92,7 +99,9 @@ for k in $known; do
   case "$seen" in *" $k "*) : ;; *) echo "FAIL: criterion '$k' missing from $cfg (declare it as required or n/a — don't delete)"; exit 2 ;; esac
 done
 
-req()    { grep -qE "^$1[[:space:]]*=[[:space:]]*required([[:space:]]|$)" "$cfg"; }
+declared() { grep -qE "^$1[[:space:]]*=[[:space:]]*required([[:space:]]|$)" "$cfg"; }
+stopped=false   # true once a fast check failed: no criterion after that runs
+req()      { [ "$stopped" = false ] && declared "$1"; }
 nogo=0
 logdir="/tmp/dod-$(basename "$(pwd)")"   # namespaced by repo dir-name so a sibling repo (kibana-py) doesn't clobber
 # Cleared first, so no log or record of an earlier run sits beside this run's.
@@ -257,6 +266,35 @@ if req sast_clean;       then run sast_clean       uv run bandit -r src/ -ll -q;
 # beside it. hygiene_hooks runs the whole set; this names the one criterion the
 # gate reports separately, so a vocabulary failure is legible in the verdict.
 if req vocabulary_conformant; then run vocabulary_conformant uv run pre-commit run vocabulary-conformance --all-files; fi
+
+if req changelog_entry; then
+  # Diff-based (D54): every path changed since `git merge-base HEAD origin/main`
+  # (fallback: the latest v* tag), untracked files included, outside a short
+  # exemption list needs a new entry under `## [Unreleased]`. Without a base the
+  # check fails closed naming `git fetch origin main`. ci.yml runs the same
+  # script on every PR, so the rule is not only local.
+  if changelog_reason=$(scripts/checks/changelog-entry.sh 2>"$logdir/changelog_entry.log"); then
+    echo "  GO    changelog_entry  ($changelog_reason)"; record changelog_entry GO
+  else
+    echo "  NO-GO changelog_entry  (${changelog_reason:-the changelog check crashed; log: $logdir/changelog_entry.log})"
+    record changelog_entry NO-GO; nogo=1
+  fi
+fi
+
+# The fast checks end here (D71). `declared`, not `req`, tells the record below which criteria
+# the config requires, so the ones this skips read "not run", never "n/a".
+certified_commit() { [ "$dirty" = false ] && [ "$(git rev-parse -q --verify HEAD)" = "$head" ]; }
+if [ "$nogo" -ne 0 ]; then
+  stopped=true
+  echo "  ...   a fast check failed: stopping before the slow suites, which did not run"
+elif [ "$cfg" = dod.config ] && certified_commit; then
+  # Refused when the tree changed since the start; tree_stable then names that at the end.
+  if scripts/independent-review.sh record-quick-go "$head"; then
+    echo "  ...   the fast checks passed: quick GO recorded for $head, the review can start"
+  else
+    echo "  ...   the fast checks passed, but no quick GO is recorded: the review waits for the GO"
+  fi
+fi
 
 if req image_smoke; then
   # Ship artifact: build then smoke-test the Docker image. The two commands are
@@ -474,20 +512,6 @@ if req fleet_unaware_ephemeral; then
   fi
 fi
 
-if req changelog_entry; then
-  # Diff-based (D54): every path changed since `git merge-base HEAD origin/main`
-  # (fallback: the latest v* tag), untracked files included, outside a short
-  # exemption list needs a new entry under `## [Unreleased]`. Without a base the
-  # check fails closed naming `git fetch origin main`. ci.yml runs the same
-  # script on every PR, so the rule is not only local.
-  if changelog_reason=$(scripts/checks/changelog-entry.sh 2>"$logdir/changelog_entry.log"); then
-    echo "  GO    changelog_entry  ($changelog_reason)"; record changelog_entry GO
-  else
-    echo "  NO-GO changelog_entry  (${changelog_reason:-the changelog check crashed; log: $logdir/changelog_entry.log})"
-    record changelog_entry NO-GO; nogo=1
-  fi
-fi
-
 # The tree must not have changed while the criteria ran (D55): an edit saved
 # mid-run, or a hygiene_hooks fixer rewriting a file, means the criteria above
 # certified more than one tree. Part of the gate, not a criterion: no config can
@@ -499,7 +523,7 @@ elif [ -z "$tree_at_end" ]; then
   echo "  NO-GO tree_stable  ($tree_fail)"; record tree_stable NO-GO; nogo=1
 else
   fixer_hint=
-  req hygiene_hooks && fixer_hint=" (a hygiene_hooks fixer may have rewritten a file: see $logdir/hygiene_hooks.log)"
+  declared hygiene_hooks && fixer_hint=" (a hygiene_hooks fixer may have rewritten a file: see $logdir/hygiene_hooks.log)"
   echo "  NO-GO tree_stable  (the tree changed during the run: $tree at start, $tree_at_end at end, so the criteria above certified more than one tree — commit or stash your edits, leave the tree alone until the gate finishes$fixer_hint, then re-run make dod)"
   record tree_stable NO-GO; nogo=1
 fi
@@ -524,7 +548,7 @@ if [ "$nogo" -eq 0 ]; then verdict=GO; else verdict=NO-GO; fi
   printf '  "criteria": {'
   sep=
   for k in $known; do
-    if req "$k"; then
+    if declared "$k"; then
       r=$(awk -F'\t' -v k="$k" '$1 == k { r = $2 } END { print r }' "$results")
       : "${r:=not run}"
     else
@@ -545,7 +569,7 @@ if [ "$nogo" -eq 0 ]; then
   # commit (D71). Only for the real criteria, since another config could leave some out, and
   # only when the certified tree is the commit's.
   if [ "$cfg" = dod.config ]; then
-    if [ "$dirty" = false ] && [ "$(git rev-parse -q --verify HEAD)" = "$head" ]; then
+    if certified_commit; then
       scripts/independent-review.sh record-go "$head" || { echo "FAIL: cannot record the GO for $head"; exit 2; }
     else
       echo "  GO not recorded for a push: commit the certified tree, then run make dod on that commit"

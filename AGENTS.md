@@ -164,15 +164,20 @@ a red CI run on a PR means something unexpected happened: find its cause before 
 each new head of a PR, in this order:
 
 1. **The Definition-of-Done gate says GO** on a clean checkout of the commit:
-   `KIBANA_MCP_DOD_CYCLE_STACK=1 make dod`, with the stack started and seeded first. A GO over
-   `dod.config` is recorded for the commit in the clone's `.git`, for every worktree of that
-   clone. A GO over uncommitted work, or over another config, is not recorded.
+   `KIBANA_MCP_DOD_CYCLE_STACK=1 make dod`, with the stack started and seeded first. It runs
+   the fast checks first (everything that needs neither Docker nor a live stack) and stops
+   there when one fails. When they pass it records a quick GO for the commit and goes on with
+   the slow suites, and at the end it records the GO. Both records are in the clone's `.git`,
+   for every worktree of that clone. A run over uncommitted work, or over another config,
+   records neither.
 2. **The independent review is CLEAR for that exact commit**, with no 🔴 findings: see
    [The independent review](#the-independent-review) below. The author runs
    `scripts/independent-review.sh hand-over <new folder>`, with a folder outside the repository
    that the review session can read, and gives that session the folder and the full commit id.
    For a PR that is not open yet, add its title and the file with its description:
    `hand-over <new folder> "<title>" <body file>`.
+   `hand-over` accepts the quick GO, so the review can run while the slow suites do. If one of
+   those then fails, the fix is a new commit, which needs its own review.
 3. **Push**, once the review has posted its comment:
    - an open PR: `scripts/independent-review.sh push`;
    - a new PR: `scripts/independent-review.sh open "<title>" <body file>`, with the same title
@@ -180,7 +185,9 @@ each new head of a PR, in this order:
      CLEAR comment, so CI's first run finds it. If the PR will not be opened, close that issue
      with `withdraw <commit>`.
 
-   Both exit 3 while there is no CLEAR yet: wait for the review's message, do not poll.
+   Both need the recorded GO, for which a quick GO is not enough (only a clean merge of
+   `main`, below, needs none), and both exit 3 while there is no CLEAR yet: wait for the
+   review's message, do not poll.
 4. **CI is green** on the PR head, and it has no merge conflict. The ruleset requires the `ci`
    check, which passes only when every job in `ci.yml` passed, `review-gate` included;
    `publish-image` runs only on a push to `main` and is skipped on a PR.
@@ -200,13 +207,13 @@ a branch with no PR. In a checkout without the script (a branch from before it) 
 Three cases differ:
 
 - **A head that only merges `main`** into a CLEAR head, without a conflict, keeps that CLEAR and
-  needs no new review ("Update branch", or a local merge you push with `push`). `review-gate`
-  checks it: the merge's second parent is in `main`'s history on GitHub, the tree is exactly
-  what `git merge-tree` makes of the two parents, and repeated merges are walked back to the
-  commit with the marker. A merge that resolved a conflict, or that brings in a change to the
-  review rules from `main`, needs a new review. The reviewer has not seen how the PR fits the
-  new `main`; CI's tests check that. Such a clean merge may also be pushed without a new GO, but
-  `make dod` must say GO on the PR's final head, with the verdict posted, before the PR merges.
+  needs no new review and, to be pushed, no GO ("Update branch", or a local merge you push with
+  `push`). `review-gate` checks it: the merge's second parent is in `main`'s history on GitHub,
+  the tree is exactly what `git merge-tree` makes of the two parents, and repeated merges are
+  walked back to the commit with the marker. A merge that resolved a conflict, or that brings in
+  a change to the review rules from `main`, needs a new review. The reviewer has not seen how
+  the PR fits the new `main`; CI's tests check that. The final head of a PR still needs a GO
+  before the merge: run `make dod` on it and post the verdict (step 5).
   Before the first CLEAR, "Update branch" makes a head that has none, so `review-gate` stays red
   until that head is CLEAR.
 - **Dependabot** pushes its own heads, so they reach the PR first. The review takes the PR number
