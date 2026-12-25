@@ -76,8 +76,12 @@ def _logdir(root: Path) -> Path:
 
 
 def _gate(root: Path, config: str = "t.config") -> subprocess.CompletedProcess[str]:
+    # `make dod` runs this file too: its stack variables must not reach the slow suites here,
+    # where the first would make this gate stop the real dev stack.
+    outer = ("KIBANA_MCP_DOD_CYCLE_STACK", "ES_LOCAL_VERSION")
     return subprocess.run(
         ["sh", "scripts/checks/definition-of-done.sh", config],
+        env={k: v for k, v in os.environ.items() if k not in outer},
         cwd=root,
         capture_output=True,
         text=True,
