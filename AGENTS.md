@@ -196,6 +196,9 @@ each new head of a PR, in this order:
    `publish-image` runs only on a push to `main` and is skipped on a PR.
 5. **The verdict for the final head is on the PR** as a comment: each criterion's result, what you did about the
    review's findings that may be public, and anything unusual (a rerun and why).
+6. **If the pull request changes the shared review script or its test**, the maintainers compare
+   both files byte for byte with their shared version. If a file differs, the pull request is not
+   merged.
 
 A branch with no open PR may be pushed at any time. The git pre-push hook refuses a push to a
 branch with an open PR unless the commit has a recorded GO and a CLEAR marker on that PR, or only
@@ -227,7 +230,7 @@ Three cases differ:
 - **A contributor's fork** also pushes its own heads, and `ci` cannot pass on its PR, because the
   image and live tiers don't run there. Review it first by PR number, as for Dependabot, since
   that runs none of its code. After a CLEAR, fetch that commit (`git fetch origin
-  pull/<number>/head`) into a branch of this repository and take it through steps 1 to 5 as a
+  pull/<number>/head`) into a branch of this repository and take it through steps 1 to 6 as a
   new PR that links to the contributor's.
 
 Merge **one PR at a time** with a merge commit, then wait for `main`'s CI on that merge
@@ -325,8 +328,9 @@ reviews its own work. Below, that separate session is the review session, or rev
   head commit and the session ids) and `stream.jsonl` privately, one of each per run, and sends
   the author every finding, also one that a later round dropped. For a PR written elsewhere, such
   as Dependabot's or an outside contributor's, the full report goes to the session that takes it
-  through this merge gate, never to GitHub. Fix every 🔴; fix or answer each 🟡; send each 🟣 to the
-  backlog.
+  through this merge gate, never to GitHub. Fix every 🔴. A 🔴 in an unchanged copy of the
+  shared review script or its test is corrected in the shared version, and the pull request waits
+  for the new copy. Fix or answer each 🟡; send each 🟣 to the backlog.
 - **The gate.** The `review-gate` job of `ci.yml` passes only when a PR comment by
   `pedro-angel`, posted through the Claude GitHub App, has that marker for the exact head commit
   alone on its last line, or when the head only merges `main` into such a commit. It removes

@@ -122,6 +122,14 @@ review that names such a rule in a finding with another mark.
   recording's summary supports. A key added to `scripts/experiment/recording_keys.json` has a
   name that stands neither for a credential nor for a person or account, and it is under `text`
   there only when a run needs text under it. A breach is 🔴.
+- **Shared review script.** `scripts/independent-review.sh` and
+  `scripts/test_independent_review.py` are a shared version that is corrected outside this
+  repository. When the description says that both files are that version, unchanged, a fault in
+  either of them breaks this rule and no other, and is 🟡, with three exceptions, which break the
+  rule above that fits: the fault can let a change pass that must not, it is a security weakness
+  or reveals something private, or it keeps the review from working in this repository. The
+  description is taken at its word here; the merge gate in `AGENTS.md` compares the files before
+  the merge.
 
 ## Skip
 

@@ -2421,6 +2421,15 @@ this ledger stands without them.
   their form, and a run of the gate that can record a GO first removes the records of an
   earlier run on that commit, so the last one counts. Evidence:
   `scripts/test_independent_review.py`, `tests/unit/test_dod_verdict.py`.
+- **D75 (2026-12-26, owner)** — `scripts/independent-review.sh` and
+  `scripts/test_independent_review.py` are a shared version, and faults in them are corrected
+  there, not in this repository, so that the copy stays the same as that version. `REVIEW.md`
+  has a rule for it, "Shared review script": in an unchanged copy a fault is 🟡, with the three
+  exceptions that the rule names. A 🔴 in such a copy waits for a new copy. Amends D71: before
+  the merge of a change to either file, the maintainers compare both with the shared version,
+  byte for byte. Amends D74: a fault outside the exceptions breaks this rule and not "No new
+  bugs" or another rule that blocks. Rules come from `main`, so this holds for reviews after
+  the change that adds it. Evidence: `REVIEW.md`, `AGENTS.md` ("Merging a PR").
 
 ## Superseded
 
