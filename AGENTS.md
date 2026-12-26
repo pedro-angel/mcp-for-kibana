@@ -269,9 +269,10 @@ reviews its own work.
   Any other file that Read does not return line by line, such as an archive, a PDF or a notebook,
   keeps the review INCOMPLETE.
   Recorded run data is read in full too, so a PR that adds it holds at most 10 runs (about 30
-  files), as text with lines of at most 2,000 characters, because the reviewer's tool cuts longer
-  ones: `recordings.py fold <block folder>` breaks them without loss. A larger block is archived,
-  and the PR holds only its manifest and summary ([Archived recordings](#archived-recordings)).
+  files), as text with lines of at most 2,000 characters, because the reviewer's tool may cut
+  longer ones: `recordings.py fold <block folder>` breaks them without loss. A larger block is
+  archived, and the PR holds only its manifest and summary
+  ([Archived recordings](#archived-recordings)).
   When the review session itself finds a 🔴 that the report misses or grades lower, it records
   that with `block <dir> "<reason>"`. In that clone the verdict of that commit is then
   BLOCKING, whatever a later run of the reviewer says, in a new folder too.

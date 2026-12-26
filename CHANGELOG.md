@@ -67,9 +67,10 @@ version section.
   only on a branch with an open pull request. The review rules now include the "Public text
   and security issues" section of `AGENTS.md`, and `CODEOWNERS` names their files (D72).
 
-- **The source package on PyPI no longer contains the recorded runs and the tests.** It
-  shrinks from 26 MB to 1.0 MB. The tests need the runs and git, so they pass only in the
-  repository, where both stay. The wheel is unchanged.
+- **The source package on PyPI no longer contains the experiments and the tests.** It
+  shrinks from 26 MB to 0.8 MB. The scripts and recorded runs of `scripts/experiment` stay
+  in the repository, and so do the tests, which need the runs and git. The wheel is
+  unchanged.
 - **`SECURITY.md` names the current release line as supported.** It still said
   `0.1.x`; it now says `0.7.x`, and a unit test ties it to the version in
   `pyproject.toml`.

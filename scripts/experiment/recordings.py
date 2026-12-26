@@ -30,7 +30,7 @@ A published archive never changes, but this script does. A metric that `parse_st
 later is asked of new blocks only (METRICS), and `rewrite` writes the manifest and the summary
 again when their format changes.
 
-The reviewer's tool does not show a very long line in full, so run data that a change adds has
+The reviewer's tool may not show a very long line in full, so run data that a change adds has
 lines of at most 2,000 characters. `fold` does that for a block of up to 10 runs that a pull
 request holds as text, and loses nothing: the readers of these files join the parts again.
 
@@ -48,6 +48,7 @@ import binascii
 import contextlib
 import gzip
 import hashlib
+import http.client
 import io
 import json
 import os
@@ -333,6 +334,11 @@ def _files(block_dir):
             ok = _RUN.fullmatch(name)
         else:
             ok = name == "runs.jsonl" or (_RUN.fullmatch(run) and file in _RUN_FILES)
+        if name == SUMMARY:
+            raise Refused(
+                f"{name}: written from the runs, and not checked here: delete it, and after `fold` "
+                "write it again with claude_e2e_report.py (`pack` writes it itself)"
+            )
         if not ok:
             raise Refused(f"{name}: not a file `make test-e2e` writes")
         if path.is_file():
@@ -493,13 +499,20 @@ def describe(block_dir, archive, records):
     }
 
 
-def _short_lines(text, where):
+def _short_lines(text, where, folds=False):
+    """`folds`: is this a file that `fold` can break?"""
     for number, line in enumerate(text.split("\n"), 1):
         if line_length(line) > MAX_LINE:
+            if folds:
+                fix = (
+                    f"`recordings.py fold <block folder>` for up to {MAX_TEXT_RUNS} runs as text, "
+                    "or `pack` for more"
+                )
+            else:
+                fix = "change the program that writes it, so that it breaks its lines"
             raise Refused(
                 f"{where} line {number} is longer than {MAX_LINE} characters, which a reviewer's "
-                "tool does not show in full: `recordings.py fold <block folder>` for up to "
-                f"{MAX_TEXT_RUNS} runs as text, or `pack` for more"
+                f"tool may not show in full: {fix}"
             )
 
 
@@ -567,13 +580,17 @@ def _download(url, size, target):
         try:
             with urllib.request.urlopen(url, timeout=60) as response:
                 data = response.read(size + 1)
+            # A body that ends early is an error only when it is sent in chunks.
+            if len(data) < size:
+                raise OSError(f"only {len(data)} of {size} bytes arrived")
             break
-        except OSError as e:  # URLError, a time-out or a dropped connection
+        # URLError, a time-out or a dropped connection; HTTPException for a cut-off chunk
+        except (OSError, http.client.HTTPException) as e:
             if wait is None:
                 raise Refused(
-                    f"{url} cannot be downloaded ({e}): publish the release first, as "
-                    "docs/e2e-setup.md says. Before that, name a local copy with --archive, or for "
-                    "`make dod` its folder in KIBANA_MCP_DOD_RECORDINGS"
+                    f"{url} cannot be downloaded ({e}): if it is not there yet, publish the "
+                    "release first, as docs/e2e-setup.md says. Before that, name a local copy with "
+                    "--archive, or for `make dod` its folder in KIBANA_MCP_DOD_RECORDINGS"
                 ) from None
             time.sleep(wait)
     if len(data) > size:
@@ -701,8 +718,13 @@ def _check_changed_lines(changed):
     for name in changed:
         path = ROOT / name
         if name.startswith("scripts/experiment/runs/") and path.is_file():
+            folds = (
+                name.startswith("scripts/experiment/runs/claude-e2e/")
+                and path.suffix in (".json", ".jsonl")
+                and path.name != MANIFEST
+            )
             try:
-                _short_lines(path.read_text(encoding="utf-8"), name)
+                _short_lines(path.read_text(encoding="utf-8"), name, folds)
             except UnicodeDecodeError:
                 raise Refused(f"{name}: not text, so a review cannot read it") from None
 

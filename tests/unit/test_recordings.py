@@ -6,6 +6,7 @@ archive, a manifest or a recording must not get past the script.
 
 import base64
 import gzip
+import http.client
 import importlib.util
 import io
 import json
@@ -726,6 +727,16 @@ def test_a_credential_split_by_folding_is_found(block):
         rec._check_run(path.parent, rec.allowed_keys(), {}, new=True)
 
 
+def test_a_block_with_its_summary_is_refused_with_the_fix(block, monkeypatch, capsys):
+    """`fold` does not check the summary, so it is written after it, from the checked runs."""
+    (block / "SUMMARY.md").write_text("# block\n")
+    before = (_runs(block)[0] / "transcript.jsonl").read_text()
+    assert _fold(monkeypatch, block) == 1
+    err = capsys.readouterr().err
+    assert "SUMMARY.md" in err and "delete" in err and "claude_e2e_report.py" in err
+    assert (_runs(block)[0] / "transcript.jsonl").read_text() == before
+
+
 def test_text_that_still_looks_cut_after_joining_is_refused(block, monkeypatch, capsys):
     path = _runs(block)[0] / "transcript.jsonl"
     before = path.read_text().replace("\n{", "\n\n\t\t{", 1)
@@ -766,6 +777,28 @@ def test_changed_run_data_has_lines_a_reviewer_can_read(
     assert _main(monkeypatch, "check", "--changed-since", "x") == (1 if word else 0)
     err = capsys.readouterr().err
     assert (word in err and path in err) if word else not err
+
+
+@pytest.mark.parametrize(
+    ("name", "folds"),
+    [
+        ("claude-e2e/x/r/transcript.jsonl", True),
+        ("claude-e2e/x/runs.jsonl", True),
+        ("claude-e2e/x/r/prompt.txt", False),
+        ("claude-e2e/x/recording.json", False),
+        ("claude-e2e/x/SUMMARY.md", False),
+        ("efficiency/x/record.json", False),
+    ],
+)
+def test_a_long_line_names_only_a_fix_that_works(tmp_path, monkeypatch, name, folds):
+    monkeypatch.setattr(rec, "ROOT", tmp_path)
+    path = f"scripts/experiment/runs/{name}"
+    (tmp_path / path).parent.mkdir(parents=True)
+    (tmp_path / path).write_text("x" * 2001)
+    with pytest.raises(rec.Refused) as refused:
+        rec._check_changed_lines([path])
+    assert ("fold <block folder>" in str(refused.value)) == folds
+    assert ("the program that writes it" in str(refused.value)) != folds
 
 
 def test_the_summary_and_the_manifest_have_short_lines(block, tmp_path):
@@ -1116,6 +1149,53 @@ def test_a_download_that_fails_once_is_tried_again(packed, monkeypatch):
     assert not answers
 
 
+def _answers(monkeypatch, *payloads):
+    """A real response for each payload: (the body as sent, its headers)."""
+    left = list(payloads)
+
+    class Connection:
+        def __init__(self, sent):
+            self.sent = sent
+
+        def makefile(self, mode):
+            return io.BytesIO(self.sent)
+
+    def urlopen(url, timeout):
+        body, header = left.pop(0)
+        response = http.client.HTTPResponse(Connection(b"HTTP/1.1 200 OK\r\n" + header + b"\r\n\r\n" + body))
+        response.begin()
+        return response
+
+    monkeypatch.setattr(rec.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(rec.time, "sleep", lambda s: None)
+    return left
+
+
+def _cut_off(data, chunked):
+    """What arrives of `data` when the connection drops before its last byte."""
+    if chunked:
+        return b"%x\r\n" % len(data) + data[:-1], b"Transfer-Encoding: chunked"
+    return data[:-1], b"Content-Length: %d" % len(data)
+
+
+@pytest.mark.parametrize("chunked", [False, True])
+def test_a_download_that_is_cut_off_is_tried_again(packed, monkeypatch, chunked):
+    data = packed[0].read_bytes()
+    left = _answers(
+        monkeypatch, _cut_off(data, chunked), (data, b"Content-Length: %d" % len(data))
+    )
+    rec.check(packed[1])
+    assert not left
+
+
+@pytest.mark.parametrize("chunked", [False, True])
+def test_a_download_that_is_always_cut_off_is_refused(packed, monkeypatch, chunked):
+    left = _answers(monkeypatch, *[_cut_off(packed[0].read_bytes(), chunked)] * 3)
+    with pytest.raises(rec.Refused, match="cannot be downloaded"):
+        rec.check(packed[1])
+    assert not left
+
+
 def test_a_failed_download_names_the_fix(packed, monkeypatch):
     def urlopen(url, timeout):
         raise rec.urllib.error.URLError("gone")
@@ -1210,10 +1290,10 @@ def test_the_release_commands_can_be_pasted_and_start_no_workflow(packed):
     assert len(lines) == 2 and not any("#" in line for line in lines)
 
 
-def test_recordings_stay_out_of_the_source_package():
+def test_the_experiments_and_the_tests_stay_out_of_the_source_package():
     config = tomllib.loads((_ROOT / "pyproject.toml").read_text())
     excluded = config["tool"]["hatch"]["build"]["targets"]["sdist"]["exclude"]
-    assert "/scripts/experiment/runs" in excluded
+    assert "/scripts/experiment" in excluded, "its scripts import files of tests"
     assert "/tests" in excluded, (
         "tests read the runs, some only through a path in another file, so no list of "
         "single tests stays right"
