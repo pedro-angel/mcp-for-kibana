@@ -76,6 +76,17 @@ version section.
   the severity text already said, and the reviewer reads callers and tests in full. A new run
   of `make dod` on a commit replaces the record of the earlier one (D74).
 
+- **The check of archived recordings says more exactly what it accepts.** In
+  `scripts/experiment/recordings.py`, a tool call's id, an object's id or a model's name is a
+  JSON key only under the keys that `recording_keys.json` now lists for it under `ids`;
+  `user` holds only a count and `owner` only `cases`, or null; and a changed
+  `recording.json` is refused outside `scripts/experiment/runs/claude-e2e/<block>/`. A download that fails or is
+  cut off is tried three times, and the refusal then says how to publish the file or name a
+  local copy. A smaller file that arrives whole is refused at once as another file than the
+  manifest names. A line that is too long is refused with the fix for that file (`fold`,
+  `pack` or the program that writes it), and a block that already holds `SUMMARY.md` with
+  what to do about it. Every run recorded so far still passes (D73).
+
 - **The source package on PyPI no longer contains the experiments and the tests.** It
   shrinks from 26 MB to 0.8 MB. The scripts and recorded runs of `scripts/experiment` stay
   in the repository, and so do the tests, which need the runs and git. The wheel is

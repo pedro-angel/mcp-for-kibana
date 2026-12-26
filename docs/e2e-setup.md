@@ -111,9 +111,9 @@ pull request holds its manifest and summary (D73).
 2. **Pack**, while the stack's key is still in `elastic-start-local/.env.seed`: the script looks
    for that key's value, and for the value of every credential in the shell. `pack` writes the
    archive to the second folder, and `recording.json` and `SUMMARY.md` to
-   `scripts/experiment/runs/claude-e2e/<block>/`. When it refuses, the message says what it found
-   and where, never the value. It also refuses a run with a `stderr.txt`: read that file, and
-   delete it when the run is good without it.
+   `scripts/experiment/runs/claude-e2e/<block>/`, the only place where a changed manifest is
+   accepted. When it refuses, the message says what it found and where, never the value. It also
+   refuses a run with a `stderr.txt`: read that file, and delete it when the run is good without it.
 
    ```bash
    uv run python scripts/experiment/recordings.py pack /tmp/recordings/my-block-2027-01-15 /tmp/recordings/archives

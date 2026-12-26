@@ -2374,7 +2374,8 @@ this ledger stands without them.
   raw runs of an archived block. What replaces that reading is
   `scripts/experiment/recordings.py`: it accepts only the files the harness writes and only
   the JSON keys in `recording_keys.json`, with text only under the keys listed there for
-  text, looks for credentials (by form, and before the upload also by value), compares every
+  text and an id as a key only under those listed for ids, looks for credentials (by form, and
+  before the upload also by value), compares every
   record with its transcript (its `valid` flag is worked out again) and every index row with
   its record, and writes the manifest and the summary again from the archive. It cannot show
   that a run took place or that its pass was scored correctly, and reading could not either.

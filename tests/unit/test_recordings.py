@@ -171,8 +171,10 @@ def test_a_failed_task_and_a_failed_tool_call_are_no_reason_to_refuse_a_block(bl
 
 def test_the_key_list_is_sorted_and_names_a_key_once():
     listed = json.loads(rec.KEYS.read_text())
-    assert set(listed) == {"text", "no_text"}
-    assert all(keys == sorted(set(keys)) for keys in listed.values())
+    assert set(listed) == {"text", "no_text", "ids"}
+    assert all(keys == sorted(set(keys)) for keys in (listed["text"], listed["no_text"]))
+    parents = [key for keys in listed["ids"].values() for key in keys]
+    assert len(parents) == len(set(parents)) and set(parents) <= set(listed["no_text"])
     assert not set(listed["text"]) & set(listed["no_text"])
 
 
@@ -212,6 +214,104 @@ def test_text_under_a_key_that_is_not_listed_for_text_is_refused(block, tmp_path
     _add_event(block, {"type": "system", key: ["some name"]})
     message = _refused(block, tmp_path, key)
     assert "some name" not in message
+
+
+_IDS = {
+    "wire_tool_inputs": "toolu_01SepVRSp8kMJLNjgj53eMsH",
+    "panels_before": "7adfa750-4c81-11e8-b3d7-01146121b73d",
+    "modelUsage": "claude-haiku-5-5[1m]",
+    "model_usage_since_last_result": "claude-haiku-5-5",
+}
+
+
+def test_an_id_is_a_key_only_under_the_keys_listed_for_that_kind_of_id(block, tmp_path):
+    _add_event(block, {"type": "user", **{key: {name: {}} for key, name in _IDS.items()}})
+    _pack(block, tmp_path)
+
+
+@pytest.mark.parametrize("name", sorted(set(_IDS.values())))
+@pytest.mark.parametrize(
+    "event",
+    [
+        lambda name: {name: 1},
+        lambda name: {"usage": {name: 1}},
+        lambda name: {"result": json.dumps({name: 1})},
+        lambda name: {"result": f'The answer was {{"{name}": 1}}'},
+        lambda name: {key: {name: {}} for key, other in _IDS.items() if other[:4] != name[:4]},
+    ],
+    ids=["event", "object", "json in a string", "after text", "under the key of another kind"],
+)
+def test_an_id_as_a_key_anywhere_else_is_refused(block, tmp_path, name, event):
+    _add_event(block, {"type": "user"} | event(name))
+    _refused(block, tmp_path, name, "recording_keys.json")
+
+
+@pytest.mark.parametrize(
+    "members",
+    [{"user": 0, "owner": "cases"}, {"user": None, "owner": None}],
+    ids=["a count and the Cases app", "null"],
+)
+def test_user_is_a_count_and_owner_is_the_cases_app(block, tmp_path, members):
+    _add_event(block, {"type": "user", "message": members, "result": json.dumps(members)})
+    _pack(block, tmp_path)
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        ("user", {"name": "some name"}),
+        ("user", [{"name": "some name"}]),
+        ("user", {}),
+        ("user", True),
+        ("user", -1),
+        ("user", 1.5),
+        ("user", "3"),
+        ("owner", ""),
+        ("owner", "case"),
+        ("owner", "some name"),
+        ("owner", "cases of some name"),
+        ("owner", ["cases"]),
+        ("owner", {"name": "some name"}),
+        ("owner", 7),
+    ],
+)
+@pytest.mark.parametrize(
+    "event",
+    [
+        lambda member: member,
+        lambda member: {"result": json.dumps(member)},
+        lambda member: {"result": f"The answer was {json.dumps(member)}"},
+        lambda member: {"result": json.dumps(member | {"title": "x"})[:-4]},
+        lambda member: {"result": json.dumps(json.dumps(member)) + " cut"},
+    ],
+    ids=["event", "json in a string", "after text", "cut off later", "quoted twice"],
+)
+def test_any_other_value_of_user_or_owner_is_refused(block, tmp_path, key, value, event):
+    _add_event(block, {"type": "user"} | event({key: value}))
+    message = _refused(block, tmp_path, key, "transcript.jsonl")
+    assert "some name" not in message
+
+
+@pytest.mark.parametrize("quotes", [0, 1, 2])
+@pytest.mark.parametrize("member", [{"user": 12}, {"user": None}, {"owner": "cases"}, {"owner": None}])
+def test_a_text_may_be_cut_off_anywhere_in_a_good_value_of_user_or_owner(member, quotes):
+    allowed = rec.allowed_keys()
+    text = json.dumps(member | {"title": "x"}, indent=1)
+    for _ in range(quotes):
+        text = json.dumps(text)
+    start = text.index(next(iter(member)))
+    for end in range(start, len(text) + 1):
+        rec._check_json({"result": "It was " + text[:end]}, "x", allowed, {})
+
+
+@pytest.mark.parametrize("line", ['{"owner": "some na', '{"owner": "casesx', '{"result": "{\\"owner\\": \\"some na',
+                                  '{"result": "{\\"owner\\": \\"some name\\", \\"ti',
+                                  '{"owner": "case", "type": "us', '{"type": ["owner", "x"], "user": "c'])
+def test_a_cut_off_line_keeps_the_check_of_user_and_owner(line):
+    allowed = rec.allowed_keys()
+    with pytest.raises(rec.Refused, match="something other than"):
+        value = rec.parse_cut_off(line, "x", allowed)
+        rec._check_json(value, "x", allowed | {"user": True}, {})
 
 
 @pytest.mark.parametrize("key", ["cwd", "original_cwd"])
@@ -517,14 +617,14 @@ def test_a_symlink_is_refused(block, tmp_path):
     _refused(block, tmp_path, "prompt.txt", "regular file")
 
 
-_EVENT = '{"type": "user", "message": {"content": [{"text": "a \\u00e9 \\"b\\"", "is_error": false}]}, "uuid": "x"}'
+_EVENT = '{"type": "user", "message": {"content": [{"text": "a \\u00e9 \\"b\\"", "is_error": false}]}, "owner": "cases", "user": 10, "uuid": "x"}'
 
 
 def test_a_line_cut_off_anywhere_is_accepted_when_the_time_limit_stopped_the_run(block, tmp_path):
     json.loads(_EVENT)
     allowed = rec.allowed_keys()
     for end in range(1, len(_EVENT)):
-        assert not rec._unknown(rec._strings(rec.parse_cut_off(_EVENT[:end], "x", allowed))[0], allowed)
+        rec._check_json(rec.parse_cut_off(_EVENT[:end], "x", allowed), "x", allowed, {})
     _add_event(block, _EVENT[:40])
     _refused(block, tmp_path, "not JSON")
     _change_first(block, timed_out=True)
@@ -552,14 +652,29 @@ def test_the_last_line_of_a_run_that_timed_out_keeps_the_key_check(block, tmp_pa
     _refused(block, tmp_path, word)
 
 
-@pytest.mark.parametrize(
-    "key", ["toolu_01SepVRSp8kMJLNjgj53eMsH", "7adfa750-4c81-11e8-b3d7-01146121b73d", "claude-haiku-5-5[1m]"]
-)
-def test_a_line_may_be_cut_off_inside_a_key_that_is_an_id(key):
+@pytest.mark.parametrize(("parent", "key"), _IDS.items())
+def test_a_line_may_be_cut_off_inside_a_key_that_is_an_id(parent, key):
     allowed = rec.allowed_keys()
-    line = json.dumps({"type": "user", "modelUsage": {key: {}}})
+    line = json.dumps({"type": "user", parent: {key: {}}})
     for end in range(line.index(key) + 1, len(line)):
-        assert not rec._unknown(rec._strings(rec.parse_cut_off(line[:end], "x", allowed))[0], allowed)
+        rec._check_json(rec.parse_cut_off(line[:end], "x", allowed), "x", allowed, {})
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        '{"type": "user", "claude-some-na',
+        '{"type": "user", "usage": {"claude-some-na',
+        '{"type": "user", "modelUsage": {}, "claude-some-na',
+        '{"type": "user", "modelUsage": {"claude-haiku-5-5": {"claude-some-na',
+        '{"type": "user", "result": ["modelUsage", {"claude-some-na',
+        '{"type": "user", "wire_tool_inputs": {"claude-some-na',
+    ],
+)
+def test_a_cut_off_id_is_refused_where_a_whole_one_is(line):
+    allowed = rec.allowed_keys()
+    with pytest.raises(rec.Refused, match=r"claude-some-na.*recording_keys\.json|recording_keys\.json.*claude-some-na"):
+        rec._check_json(rec.parse_cut_off(line, "x", allowed), "x", allowed, {})
 
 
 @pytest.mark.parametrize(
@@ -1196,6 +1311,28 @@ def test_a_download_that_is_always_cut_off_is_refused(packed, monkeypatch, chunk
     assert not left
 
 
+@pytest.mark.parametrize("chunked", [False, True])
+def test_a_smaller_file_that_arrives_whole_is_another_file_and_no_failed_download(
+    packed, monkeypatch, chunked
+):
+    data = packed[0].read_bytes()[:-1]
+    if chunked:
+        answer = b"%x\r\n" % len(data) + data + b"\r\n0\r\n\r\n", b"Transfer-Encoding: chunked"
+    else:
+        answer = data, b"Content-Length: %d" % len(data)
+    left = _answers(monkeypatch, answer, answer)
+    with pytest.raises(rec.Refused, match="SHA-256 and size of the manifest"):
+        rec.check(packed[1])
+    assert len(left) == 1, "asking again gives the same file"
+
+
+def test_a_short_answer_that_does_not_say_its_length_is_tried_again(packed, monkeypatch):
+    data = packed[0].read_bytes()
+    left = _answers(monkeypatch, (data[:-1], b"Connection: close"), (data, b"Connection: close"))
+    rec.check(packed[1])
+    assert not left
+
+
 def test_a_failed_download_names_the_fix(packed, monkeypatch):
     def urlopen(url, timeout):
         raise rec.urllib.error.URLError("gone")
@@ -1217,6 +1354,46 @@ def test_only_changed_manifests_are_checked_unless_the_checker_changed():
     for checker in rec.CHECKER:
         assert (_ROOT / checker).is_file(), checker
         assert rec.selected(manifests, [checker]) == manifests
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "scripts/experiment/runs/claude-e2e/recording.json",
+        "scripts/experiment/runs/claude-e2e/group/block-a/recording.json",
+        "scripts/experiment/runs/efficiency/block-a/recording.json",
+        "docs/recording.json",
+    ],
+)
+def test_a_changed_manifest_that_is_not_in_the_folder_of_a_block_is_refused(
+    tmp_path, monkeypatch, capsys, name
+):
+    monkeypatch.setattr(rec, "ROOT", tmp_path)
+    monkeypatch.setattr(rec, "RUNS", tmp_path / "scripts/experiment/runs/claude-e2e")
+    monkeypatch.setattr(rec, "_changed_since", lambda commit: [name])
+    assert _main(monkeypatch, "check", "--changed-since", "x") == 0, "a manifest that was deleted"
+    (tmp_path / name).parent.mkdir(parents=True)
+    (tmp_path / name).write_text("{}\n")
+    capsys.readouterr()
+    assert _main(monkeypatch, "check", "--changed-since", "x") == 1
+    err = capsys.readouterr().err
+    assert name in err and "scripts/experiment/runs/claude-e2e/<block>/" in err
+
+
+def test_a_check_of_everything_refuses_a_manifest_below_the_folder_of_a_block(
+    packed, monkeypatch, capsys
+):
+    archive, manifest = packed
+    monkeypatch.setattr(rec, "RUNS", manifest.parent.parent)
+    _serve(monkeypatch, archive.read_bytes())
+    assert _main(monkeypatch, "check") == 0
+    below = manifest.parent / "more" / "recording.json"
+    below.parent.mkdir()
+    below.write_text(manifest.read_text())
+    capsys.readouterr()
+    assert _main(monkeypatch, "check") == 1
+    printed = capsys.readouterr()
+    assert str(below) in printed.err and "ok: block-a, 2 runs" in printed.out
 
 
 def test_a_manifest_outside_the_repository_gives_a_message_not_a_crash(packed, monkeypatch, capsys):
