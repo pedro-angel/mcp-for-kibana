@@ -83,16 +83,17 @@ appends its record to `runs.jsonl`. Summarise a directory with
 ### Archiving a large block of recorded runs
 
 A pull request holds at most 10 recorded runs, because its review reads every changed file in
-full. Its tool cuts a line after 2,000 characters, and a transcript has longer ones, so break them
-before you commit up to 10 runs:
+full. Its tool may cut a line after 2,000 characters, and a transcript has longer ones, so break
+them before you commit up to 10 runs, and write the summary after that:
 
 ```bash
 uv run python scripts/experiment/recordings.py fold scripts/experiment/runs/claude-e2e/my-block-2027-01-15
+uv run python scripts/experiment/claude_e2e_report.py scripts/experiment/runs/claude-e2e/my-block-2027-01-15 --out scripts/experiment/runs/claude-e2e/my-block-2027-01-15/SUMMARY.md
 ```
 
-`fold` checks the block as `pack` does (so run it while the stack's key is still in
-`elastic-start-local/.env.seed`), then adds a line break and a tab inside each long line of its
-`.json` and `.jsonl` files. JSON has no raw tab inside a string and the harness starts no line
+`fold` refuses a folder that already holds `SUMMARY.md`: delete that file first. It checks the
+block as `pack` does (so run it while the stack's key is still in `elastic-start-local/.env.seed`),
+then adds a line break and a tab inside each long line of its `.json` and `.jsonl` files. JSON has no raw tab inside a string and the harness starts no line
 with one, so removing those pairs gives the recording back exactly, and the scripts that read runs
 do that. `make recordings-check`, `make dod` and CI refuse a longer line in run data that a change
 touches.
@@ -153,7 +154,8 @@ live Kibana, so for that the record is the only source, as it is for a run that 
 an error of the harness ended.
 
 The script knows the blocks of this tier. The studies under `scripts/experiment/` have other files
-and analyses, so a new one needs its own checks there before its runs can be archived.
+and analyses, so a new one needs its own checks there before its runs can be archived, and its
+scripts have to write lines of at most 2,000 characters themselves: `fold` does not take its runs.
 
 ### Exporting the server's spans from the Claude tier (default off)
 

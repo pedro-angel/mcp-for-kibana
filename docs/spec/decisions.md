@@ -2396,14 +2396,14 @@ this ledger stands without them.
   GO (`recordings_checked`), so a manifest that describes nothing stops there. The review
   needs that GO before the archive is published, so the gate also accepts a local copy with
   the manifest's SHA-256, and says so; CI does not. Run data that a change touches has lines
-  of at most 2,000 characters, because the reviewer's tool cuts longer ones; for up to 10
+  of at most 2,000 characters, because the reviewer's tool may cut longer ones; for up to 10
   runs held as text, `fold` adds a line break and a tab inside a long line, which no JSON the
   harness writes contains, so the readers get the exact recording back. Not chosen: indented
   JSON, which leaves a long string on one line. Left open: the studies' own run formats
   (`efficiency_run.py`, `local_run.py`) are not supported; the seam is `check_block`, and
   the trigger is the next such study. The runs already in the repository stay. The source
-  package no longer contains them or the tests (26 MB before, 1.0 MB after). The wheel built
-  from it needs neither; the tests need the runs, and some need git, so they pass only in
+  package no longer contains `scripts/experiment`, whose scripts import files of `tests`, or
+  the tests (26 MB before, 0.8 MB after). The wheel built from it needs neither; the tests need the runs, and some need git, so they pass only in
   the repository. Evidence: `tests/unit/test_recordings.py`,
   `tests/unit/test_ci_workflow.py`, `tests/unit/test_dod_verdict.py`.
 

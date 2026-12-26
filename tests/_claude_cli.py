@@ -171,7 +171,7 @@ def command(prompt, model, mcp_config, run_budget_usd=RUN_BUDGET_USD):
     ]
 
 
-# The longest line a reviewer's tool shows in full, in the UTF-16 units it counts.
+# A longer line may not reach a reviewer in full: its tool may cut it. In the UTF-16 units it counts.
 MAX_LINE = 2000
 
 
