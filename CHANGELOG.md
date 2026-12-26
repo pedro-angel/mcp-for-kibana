@@ -12,6 +12,16 @@ version section.
 
 ### Added
 
+- **Large blocks of recorded runs are archived on a release.**
+  `scripts/experiment/recordings.py` packs a block of `make test-e2e` runs into one file and
+  writes the manifest (with its SHA-256) and the summary that a pull request holds instead
+  of the runs. It refuses JSON keys outside a fixed list, text under keys that are not meant
+  for text, credentials, and numbers that the transcripts do not give. `make
+  recordings-check` and a new `recordings` job in `ci.yml` check the published file against
+  both, and `make dod` does so before its quick GO, with a local copy until the file is
+  published. A pull request still holds up to 10 recorded runs as text, now with lines of at
+  most 2,000 characters, which `recordings.py fold` makes without loss. All runs already in
+  the repository stay as they are (D73).
 - **The checks of a pull request run before the push.** `scripts/independent-review.sh`
   hands a commit to the independent review, exports it for the reviewer, checks the
   report, posts the CLEAR comment and re-runs only the `Independent review` check. A
@@ -57,6 +67,9 @@ version section.
   only on a branch with an open pull request. The review rules now include the "Public text
   and security issues" section of `AGENTS.md`, and `CODEOWNERS` names their files (D72).
 
+- **The source package on PyPI no longer contains the recorded runs and the tests.** It
+  shrinks from 26 MB to 1.0 MB. The tests need the runs and git, so they pass only in the
+  repository, where both stay. The wheel is unchanged.
 - **`SECURITY.md` names the current release line as supported.** It still said
   `0.1.x`; it now says `0.7.x`, and a unit test ties it to the version in
   `pyproject.toml`.

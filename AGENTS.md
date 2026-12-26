@@ -126,7 +126,8 @@ with `scripts/stack.sh up && scripts/stack.sh seed` before the next live tier.
 - **Additive is default-off**; error text must name the fix; specs are
   reconciled onto shipped code in the same change-set.
 - **Report numbers trace to committed run records** — never hand-transcribe
-  results into documents. Tool-surface figures in the docs are checked against
+  results into documents. The records of a large block are in its archive
+  ([Archived recordings](#archived-recordings)). Tool-surface figures in the docs are checked against
   the registry (`tests/unit/test_docs_counts.py`; a figure that records a past
   state goes in its `HISTORICAL` table), `docs/tools.md` rows against each
   tool's toolbox and tier, and every cited test must exist (D57).
@@ -268,7 +269,9 @@ reviews its own work.
   Any other file that Read does not return line by line, such as an archive, a PDF or a notebook,
   keeps the review INCOMPLETE.
   Recorded run data is read in full too, so a PR that adds it holds at most 10 runs (about 30
-  files); a larger block goes in several PRs.
+  files), as text with lines of at most 2,000 characters, because the reviewer's tool cuts longer
+  ones: `recordings.py fold <block folder>` breaks them without loss. A larger block is archived,
+  and the PR holds only its manifest and summary ([Archived recordings](#archived-recordings)).
   When the review session itself finds a 🔴 that the report misses or grades lower, it records
   that with `block <dir> "<reason>"`. In that clone the verdict of that commit is then
   BLOCKING, whatever a later run of the reviewer says, in a new folder too.
@@ -314,6 +317,45 @@ reviews its own work.
   review judges the change by `main`'s rules. A PR that changes any review rule lists each
   change in its description, in words that are safe in public, and needs the maintainer's
   explicit approval of those changes before it merges.
+
+### Archived recordings
+
+A block of more than 10 runs goes on a GitHub release as one file, and the PR holds two text files
+for it: `recording.json`, the manifest with the file's SHA-256, and `SUMMARY.md` (D73). The review
+reads these two and **not the raw runs**: only `scripts/experiment/recordings.py` checks those, in
+`pack` before the upload and in the `recordings` job of `ci.yml` after it. It checks that the
+published numbers follow from the archived runs, not that the runs took place or that a task
+passed.
+
+- **Record with throwaway credentials only**: a stack started for the recording and destroyed
+  after it, whose keys are revoked after the run. Pack before that, because `pack` looks for the
+  value of the runs' key.
+- **The script refuses every JSON key that is not in `scripts/experiment/recording_keys.json`**,
+  and text under a key that this file does not list under `text`. Add a key only when its name does
+  not stand for a credential or for a person or account, and add it under `no_text` unless a run
+  needs text there.
+- **The keys under `text` hold what the model, the tools and Kibana wrote** (`text`, `content`,
+  `result`, `value`), and a recording is useless without them. Their text is searched for known
+  forms of credentials, e-mail addresses and home folders, and by `pack` also for the value of
+  every credential in the shell and of the runs' key; a working folder (`cwd`) has to be the
+  harness's temporary one. This is a search, not a reading: it comes in addition to throwaway
+  credentials and Kibana's sample data, never instead of them.
+- **The maintainer publishes the release by hand**, after the review is CLEAR and before the push:
+  `pack` prints the two commands. No workflow and no stored credential may create a release for a
+  recording. Then run `make recordings-check` and push.
+- **`make dod` refuses a manifest whose archive nobody has** (`recordings_checked`, a fast check).
+  The review comes before the release, so until then run it with `KIBANA_MCP_DOD_RECORDINGS` set to
+  the folder that `pack` wrote the archive to: a copy there is checked instead of the published
+  file, and the GO line says so. CI and `make recordings-check` accept the published file only.
+- **The same check refuses run data that a change adds or edits with a line over 2,000
+  characters, or that is not text**: a manifest, a summary and runs held as text. Files that the
+  change does not touch are not looked at.
+- **A change to the script, the summary's format or `parse_stream` keeps published archives
+  valid**, because the job then checks all of them. Do not change what a metric means: give it a
+  new name. When the format of the manifest or the summary changes, run `recordings.py rewrite`
+  for each recording in the same PR.
+
+The steps are in [docs/e2e-setup.md](docs/e2e-setup.md#archiving-a-large-block-of-recorded-runs).
 
 ## Public text and security issues
 

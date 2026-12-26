@@ -2366,6 +2366,46 @@ this ledger stands without them.
   is pushed only when that CLEAR commit has its GO, since its review may have started
   from a quick GO. The "Public text and security issues" section of `AGENTS.md` is a
   review rule too. Evidence: `scripts/test_independent_review.py`.
+- **D73 (2026-12-25)** — A block of more than 10 recorded runs is archived as one file on a
+  GitHub release, and the pull request holds its manifest (`recording.json`, with the
+  SHA-256) and its `SUMMARY.md`. Amends D71, where a larger block went in several pull
+  requests: a full `make test-e2e` block is 55 runs, so six of them, with an index and a
+  summary that are wrong until the last. The review reads the two files and no longer the
+  raw runs of an archived block. What replaces that reading is
+  `scripts/experiment/recordings.py`: it accepts only the files the harness writes and only
+  the JSON keys in `recording_keys.json`, with text only under the keys listed there for
+  text, looks for credentials (by form, and before the upload also by value), compares every
+  record with its transcript (its `valid` flag is worked out again) and every index row with
+  its record, and writes the manifest and the summary again from the archive. It cannot show
+  that a run took place or that its pass was scored correctly, and reading could not either.
+  A list of allowed keys, not of forbidden ones, because a new CLI version adds fields
+  nobody has looked at: the block is then refused until the key is reviewed. Error output of
+  the CLI (`stderr.txt`) is free text with no key at all, so a block that has some is
+  refused. The list cannot do without keys that hold free text, such as `content` and
+  `text`, because they are the recording; that text is searched, not read, which is one more
+  reason for throwaway credentials. Runs that are published are recorded with throwaway
+  credentials, revoked afterwards. A maintainer publishes the release by hand; no workflow
+  gets a permission to write releases, and the `recordings` job of `ci.yml` that downloads
+  the file has a read-only token and no secret. Not chosen: a data repository or a data
+  branch (one more place to protect, for the same guarantee, which is the hash in `main`),
+  Git LFS (a bandwidth quota on the owner's account), and an exception that lets the review
+  skip a folder. A published archive never changes, but the script does, and the job then
+  checks every archive again. A metric that the harness gains later is asked of new blocks
+  only, a metric keeps its meaning, and `recordings.py rewrite` writes the manifest and the
+  summary again when their format changes. `make dod` runs the same check before its quick
+  GO (`recordings_checked`), so a manifest that describes nothing stops there. The review
+  needs that GO before the archive is published, so the gate also accepts a local copy with
+  the manifest's SHA-256, and says so; CI does not. Run data that a change touches has lines
+  of at most 2,000 characters, because the reviewer's tool cuts longer ones; for up to 10
+  runs held as text, `fold` adds a line break and a tab inside a long line, which no JSON the
+  harness writes contains, so the readers get the exact recording back. Not chosen: indented
+  JSON, which leaves a long string on one line. Left open: the studies' own run formats
+  (`efficiency_run.py`, `local_run.py`) are not supported; the seam is `check_block`, and
+  the trigger is the next such study. The runs already in the repository stay. The source
+  package no longer contains them or the tests (26 MB before, 1.0 MB after). The wheel built
+  from it needs neither; the tests need the runs, and some need git, so they pass only in
+  the repository. Evidence: `tests/unit/test_recordings.py`,
+  `tests/unit/test_ci_workflow.py`, `tests/unit/test_dod_verdict.py`.
 
 ## Superseded
 

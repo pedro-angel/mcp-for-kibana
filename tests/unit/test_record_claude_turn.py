@@ -11,6 +11,7 @@ import json
 
 import pytest
 
+from tests import _claude_cli as cli
 from tests.e2e_replay import record_claude_turn as rec
 
 P = rec.PREFIX
@@ -35,6 +36,20 @@ def test_calls_pair_uses_with_results_in_order():
         ("create_case", {"title": "a"}, '{"id":"c1"}', False),
         ("add_case_comment", {"case_id": "c1"}, "boom: no", True),
     ]
+
+
+def test_a_line_separator_inside_a_string_does_not_cut_the_event(tmp_path):
+    path = tmp_path / "transcript.jsonl"
+    event = {"type": "result", "result": "a\u2028b"}
+    path.write_text(json.dumps(event, ensure_ascii=False) + "\n")
+    assert rec._events(path) == [event]
+
+
+def test_a_folded_transcript_gives_the_same_events(tmp_path):
+    path = tmp_path / "transcript.jsonl"
+    events = [{"type": "result", "result": "x" * 5000}, {"type": "system"}]
+    path.write_text(cli.fold("".join(json.dumps(e) + "\n" for e in events)))
+    assert rec._events(path) == events
 
 
 def test_calls_refuse_a_foreign_tool_or_a_missing_result():
