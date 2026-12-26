@@ -10,7 +10,7 @@
 A pull request holds at most 10 recorded runs, because the review reads every changed file
 in full. A larger block (`make test-e2e` with CLAUDE_E2E_OUT outside the repository) is one
 `.tar.gz` file on a GitHub release instead. The repository holds what a reviewer reads,
-under scripts/experiment/runs/claude-e2e/<block>/:
+under scripts/experiment/runs/claude-e2e/<block>/ and nowhere else:
 
 - `recording.json`, the manifest: where the archive is, its SHA-256, and what is in it;
 - `SUMMARY.md`, which claude_e2e_report.py writes from the archived records.
@@ -19,7 +19,8 @@ Nobody reads the archived runs themselves, so `pack` refuses, and `check` refuse
 
 - a file the harness does not write, or a JSON key that is not in recording_keys.json,
   also in a string that is JSON itself, as tool results are, and text under a key that
-  is not listed there as one that holds text;
+  is not listed there as one that holds text. An id is a key only under the keys that the
+  file lists under `ids`; `user` holds only a count and `owner` only `cases`, or null;
 - text that looks like a credential, an e-mail address or a home folder; `pack` also looks
   for the values themselves: the Kibana key of the runs and every credential in the shell;
 - a record whose numbers are not the ones its transcript gives or whose `valid` does not
@@ -111,19 +112,48 @@ MAX_TEXT_RUNS = 10  # what a review reads in full
 _BLOCK = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 _RUN = re.compile(r"\d{8}T\d{6}Z-[a-z0-9_]+-\d+-[0-9a-f]{6}")
 _RUN_FILES = {"prompt.txt", "record.json", "transcript.jsonl"}
-# Keys that are values: a tool call's id, an object's id, a model's name.
-_KEY_IS_AN_ID = re.compile(
-    r"toolu_[A-Za-z0-9]+|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|claude-[a-z0-9.-]+(\[1m\])?"
-)
-# The start of such a key, where the time limit cut a line off.
-_ID_CUT_OFF = re.compile(
-    r"t(o(o(l(u(_[A-Za-z0-9]*)?)?)?)?)?|[0-9a-f-]{1,36}|c(l(a(u(d(e(-[a-z0-9.-]*(\[1?m?)?)?)?)?)?)?)?"
-)
+# Keys that are values, by the name recording_keys.json gives them under `ids`: the whole key, and
+# its start where the time limit cut a line off.
+_ID_FORMS = {
+    "model": (
+        re.compile(r"claude-[a-z0-9.-]+(\[1m\])?"),
+        re.compile(r"c(l(a(u(d(e(-[a-z0-9.-]*(\[1?m?)?)?)?)?)?)?)?"),
+    ),
+    "object": (
+        re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}"),
+        re.compile(r"[0-9a-f-]{1,36}"),
+    ),
+    "tool_call": (
+        re.compile(r"toolu_[A-Za-z0-9]+"),
+        re.compile(r"t(o(o(l(u(_[A-Za-z0-9]*)?)?)?)?)?"),
+    ),
+}
+# {the key that holds them: the form of its ids}
+_IDS_UNDER = {
+    key: _ID_FORMS[form] for form, keys in json.loads(KEYS.read_text())["ids"].items() for key in keys
+}
 # A key written in a string that is not JSON as a whole: cut off, or with words before it.
-_QUOTED_KEY = re.compile(r'"([A-Za-z_][A-Za-z0-9_.-]*)\\*"\s*:')
+_QUOTED_KEY = re.compile(r'"([A-Za-z0-9_][A-Za-z0-9_.-]*(?:\[1m\])?)\\*"\s*:')
 # The CLI works in a temporary folder of the harness; any other path could name a person.
 _WORK_FOLDERS = {"cwd", "original_cwd"}
 _WORK_FOLDER = re.compile(r"/(?:[A-Za-z0-9_.+-]+/)*claude-e2e-[A-Za-z0-9_]+/work")
+# Keys whose name fits a person or an account too, with what the recordings hold there (how many
+# subagents the user stopped, and the Kibana app that owns a case) or null, and how that reads
+# after the key in a string that is not JSON as a whole, which can also end before or inside it.
+_NEXT = r"(?=\s*(?:[,}\\]|\Z))"
+_NULL = rf"null{_NEXT}|(?:n(?:ul?)?)?\Z"
+_ONLY = {
+    "user": (
+        "a count",
+        lambda value: type(value) is int and value >= 0,
+        re.compile(rf"\s*(?:\d+{_NEXT}|{_NULL})"),
+    ),
+    "owner": (
+        '"cases"',
+        lambda value: value == "cases",
+        re.compile(rf'\s*(?:(\\*)"cases\1"{_NEXT}|\\*(?:"(?:c(?:a(?:s(?:e(?:s\\*)?)?)?)?)?)?\Z|{_NULL})'),
+    ),
+}
 _FORMS = {
     "an Authorization value": re.compile(
         r"\b(?:ApiKey|Bearer|Basic)\s+[A-Za-z0-9+/_.=-]{20,}", re.IGNORECASE
@@ -172,19 +202,27 @@ def parse(text, where):
 def parse_cut_off(line, where, allowed):
     """The JSON object that `line` starts, as far as it goes: the time limit can stop the CLI in
     the middle of a line. A key that is cut off itself is left out when it can become an
-    allowed one or an id."""
+    allowed one, or an id where one may be."""
     closers, start, quoted, escaped = [], 0, False, False
+    # The last string and the last character outside one, and the key of each object that is open.
+    string, before, parents = "", "", []
     for at, char in enumerate(line):
         if escaped:
             escaped = False
         elif quoted:
             escaped, quoted = char == "\\", char != '"'
+            if not quoted:
+                string = line[start + 1 : at]
         elif char == '"':
             start, quoted = at, True
         elif char in "{[":
             closers.append("}" if char == "{" else "]")
+            parents.append(string if char == "{" and before == ":" else None)
         elif char in "}]" and closers:
             closers.pop()
+            parents.pop()
+        if not quoted and not char.isspace():
+            before = char
     end = "".join(reversed(closers))
     tries = []
     if line.startswith("{") and closers:
@@ -193,7 +231,12 @@ def parse_cut_off(line, where, allowed):
             kept = line[: len(line) - cut] + '"' * quoted
             tries += [kept + end, kept + "null" + end]
         name = line[start + 1 :]
-        if quoted and (_ID_CUT_OFF.fullmatch(name) or any(k.startswith(name) for k in allowed)):
+        if quoted and before == ":" and string == "owner" and "cases".startswith(name):
+            tries.insert(0, line[:start] + "null" + end)
+        _, id_cut_off = _IDS_UNDER.get(parents[-1], (None, None))
+        if quoted and (
+            any(k.startswith(name) for k in allowed) or (id_cut_off and id_cut_off.fullmatch(name))
+        ):
             tries.append(line[:start].rstrip().rstrip(",") + end)
         tries.append(line + '"' * quoted + ":null" + end)
     for text in tries:
@@ -208,14 +251,16 @@ def parse_cut_off(line, where, allowed):
     raise Refused(f"{where}: a line or file is not JSON")
 
 
-def _strings(value):
-    """(every key, every (its key, string value)) in a JSON value, those of JSON quoted in a
-    string too. In a string that only holds a part of some JSON, the keys that can be seen."""
-    keys, texts, todo = set(), [], [(None, value)]
+def _contents(value):
+    """(every (the key around it, key, value), every (its key, string value)) in a JSON value,
+    those of JSON quoted in a string too. In a string that only holds a part of some JSON, the
+    keys that can be seen, each with the value None, or with the string when the value there is
+    not one that _ONLY allows."""
+    members, texts, todo = [], [], [(None, value)]
     while todo:
         key, item = todo.pop()
         if isinstance(item, dict):
-            keys.update(item)
+            members += [(key, inner, part) for inner, part in item.items()]
             todo += item.items()
         elif isinstance(item, list):
             todo += [(key, part) for part in item]
@@ -229,8 +274,11 @@ def _strings(value):
                     pass  # not JSON after all, or cut off
                 except RecursionError:
                     raise Refused("JSON quoted in a string is nested too deeply") from None
-            keys.update(_QUOTED_KEY.findall(item))
-    return keys, texts
+            for found in _QUOTED_KEY.finditer(item):
+                inner = found[1]
+                fits = inner not in _ONLY or _ONLY[inner][2].match(item, found.end())
+                members.append((None, inner, None if fits else item))
+    return members, texts
 
 
 def allowed_keys():
@@ -239,8 +287,12 @@ def allowed_keys():
     return dict.fromkeys(listed["no_text"], False) | dict.fromkeys(listed["text"], True)
 
 
-def _unknown(keys, allowed):
-    return sorted(k for k in keys if k not in allowed and not _KEY_IS_AN_ID.fullmatch(k))
+def _unknown(members, allowed):
+    return sorted({
+        key for parent, key, _ in members
+        if key not in allowed
+        and not (parent in _IDS_UNDER and _IDS_UNDER[parent][0].fullmatch(key))
+    })
 
 
 def _same(one, other):
@@ -351,10 +403,10 @@ def _check_json(value, where, allowed, secrets):
     if not isinstance(value, dict):
         raise Refused(f"{where}: is not a JSON object")
     try:
-        keys, texts = _strings(value)
+        members, texts = _contents(value)
     except Refused as e:
         raise Refused(f"{where}: {e}") from None
-    unknown = _unknown(keys, allowed)
+    unknown = _unknown(members, allowed)
     if unknown:
         raise Refused(
             f"{where}: keys that are not in scripts/experiment/recording_keys.json: "
@@ -367,11 +419,14 @@ def _check_json(value, where, allowed, secrets):
             f"{where}: text under keys that scripts/experiment/recording_keys.json does not list "
             f"under \"text\": {', '.join(k[:60] for k in no_text[:10])}"
         )
+    for _, key, held in members:
+        if key in _ONLY and held is not None and not _ONLY[key][1](held):
+            raise Refused(f"{where}: {key} holds something other than {_ONLY[key][0]}")
     for key, text in texts:
         if key in _WORK_FOLDERS and not _WORK_FOLDER.fullmatch(text):
             raise Refused(f"{where}: {key} is not the temporary folder of the harness")
     # The decoded strings, not only the file: JSON can write any letter as an escape.
-    _scan("\n".join([*keys, *(text for _, text in texts)]), where, secrets)
+    _scan("\n".join([*{key for _, key, _ in members}, *(text for _, text in texts)]), where, secrets)
     return value
 
 
@@ -574,14 +629,24 @@ def unpack(archive, block, folder):
     return block_dir
 
 
+def _whole(headers, data):
+    """Did a body that read() returned arrive as the server sent it? Asking again would only give
+    the same file. Without either header nobody can tell."""
+    if headers.get("Transfer-Encoding", "").lower() == "chunked":
+        return True  # else read() had raised
+    return headers.get("Content-Length") == str(len(data))
+
+
 def _download(url, size, target):
-    """At most `size` bytes. Only ever called with an address `check` wrote itself."""
+    """At most `size` bytes. Only ever called with an address `check` wrote itself. A smaller file
+    that arrived whole is not refused here: the caller compares its size and hash."""
     for wait in (2, 8, None):
         try:
             with urllib.request.urlopen(url, timeout=60) as response:
                 data = response.read(size + 1)
-            # A body that ends early is an error only when it is sent in chunks.
-            if len(data) < size:
+            # A dropped connection is an error of read() only when the body is sent in chunks: a
+            # body shorter than its Content-Length comes back without one, so this catches it.
+            if len(data) < size and not _whole(response.headers, data):
                 raise OSError(f"only {len(data)} of {size} bytes arrived")
             break
         # URLError, a time-out or a dropped connection; HTTPException for a cut-off chunk
@@ -748,6 +813,12 @@ def selected(manifests, changed):
     return [m for m in manifests if str(Path(m).parent) in folders]
 
 
+def _misplaced(changed):
+    """The manifests that no check would read, because they are not in the folder of a block."""
+    found = {*RUNS.rglob(MANIFEST), *(ROOT / p for p in changed if Path(p).name == MANIFEST)}
+    return sorted(p for p in found if p.is_file() and p.parent.parent != RUNS)
+
+
 def _changed_since(commit):
     done = subprocess.run(
         ["git", "-C", str(ROOT), "diff", "--name-only", "--no-renames", "-z", commit, "HEAD", "--"],
@@ -796,6 +867,7 @@ def main():
     if args.archive and len(args.manifests) != 1:
         ap.error("--archive goes with exactly one manifest")
     manifests = args.manifests or sorted(RUNS.glob(f"*/{MANIFEST}"))
+    changed = []
     if args.changed_since is not None:
         outside = [p for p in manifests if not p.resolve().is_relative_to(ROOT)]
         if outside:
@@ -817,6 +889,11 @@ def main():
             failed = True
             print(f"refused: {summary}: has neither runs.jsonl nor {MANIFEST} beside it",
                   file=sys.stderr)
+    for manifest in _misplaced(changed):
+        failed = True
+        print(f"refused: {manifest}: a manifest is checked only in the folder of its block, "
+              "scripts/experiment/runs/claude-e2e/<block>/: move it and its summary there",
+              file=sys.stderr)
     for manifest in manifests:
         archive, note = args.archive, ""
         if args.archives:
