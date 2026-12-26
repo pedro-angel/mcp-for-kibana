@@ -67,6 +67,15 @@ version section.
   only on a branch with an open pull request. The review rules now include the "Public text
   and security issues" section of `AGENTS.md`, and `CODEOWNERS` names their files (D72).
 
+- **The independent review checks the grade of each finding.** A rule of `REVIEW.md` whose
+  breach blocks says so in its last sentence, a finding names the rule it applies, and
+  `scripts/independent-review.sh` refuses a review that grades a breach of such a rule
+  lower. The reviewer runs on one model, named in the script. `withdraw` also deletes the
+  CLEAR comment, `hand-over` prints which files the change touches, and a head that only
+  merges `main` can be pushed with a full GO of its own. A new rule, "No new bugs", names what
+  the severity text already said, and the reviewer reads callers and tests in full. A new run
+  of `make dod` on a commit replaces the record of the earlier one (D74).
+
 - **The source package on PyPI no longer contains the experiments and the tests.** It
   shrinks from 26 MB to 0.8 MB. The scripts and recorded runs of `scripts/experiment` stay
   in the repository, and so do the tests, which need the runs and git. The wheel is

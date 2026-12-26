@@ -174,6 +174,11 @@ head=$(git rev-parse -q --verify HEAD) || head=none
 head_tree=$(git rev-parse -q --verify 'HEAD^{tree}') || head_tree=
 if [ "$tree" = "$head_tree" ]; then dirty=false; state=clean
 else dirty=true; state="dirty: uncommitted or untracked changes"; fi
+certified_commit() { [ "$dirty" = false ] && [ "$(git rev-parse -q --verify HEAD)" = "$head" ]; }
+# Only a run that can record a GO, below, removes the one of an earlier run: the last one counts (D74).
+if [ "$cfg" = dod.config ] && certified_commit; then
+  scripts/independent-review.sh drop-go "$head" || exit 2
+fi
 started_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 claude_model=
 
@@ -299,7 +304,6 @@ fi
 
 # The fast checks end here (D71). `declared`, not `req`, tells the record below which criteria
 # the config requires, so the ones this skips read "not run", never "n/a".
-certified_commit() { [ "$dirty" = false ] && [ "$(git rev-parse -q --verify HEAD)" = "$head" ]; }
 if [ "$nogo" -ne 0 ]; then
   stopped=true
   echo "  ...   a fast check failed: stopping before the slow suites, which did not run"

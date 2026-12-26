@@ -367,6 +367,29 @@ def test_a_no_go_is_not_recorded(recording):
     assert _recorded(recording) == []
 
 
+@pytest.mark.parametrize("fails", ["fast", "slow"])
+def test_the_last_run_counts(recording, fails):
+    _slow_suite(recording, "[ ! -e ignored-slow-fails ] && echo '1 passed'")
+    _stub(recording, "[ ! -e ignored-fast-fails ] && echo 'stub ok'")
+    _git(recording, "commit", "-qam", "checks that can fail later")
+    head = [_git(recording, "rev-parse", "HEAD")]
+    assert _gate(recording, "dod.config").returncode == 0
+    assert _recorded(recording) == _recorded(recording, "dod-quick-go") == head
+    (recording / f"ignored-{fails}-fails").touch()
+    res = _gate(recording, "dod.config")
+    assert res.returncode == 1 and _git(recording, "rev-parse", "HEAD") == head[0], res.stdout
+    assert _recorded(recording) == []
+    assert _recorded(recording, "dod-quick-go") == ([] if fails == "fast" else head)
+
+
+def test_a_run_that_cannot_record_a_go_keeps_the_earlier_one(recording):
+    assert _gate(recording, "dod.config").returncode == 0
+    _gate(recording)
+    (recording / "helper.py").write_text("y = 1\n")
+    _gate(recording, "dod.config")
+    assert _recorded(recording) == [_git(recording, "rev-parse", "HEAD")]
+
+
 def test_a_go_over_another_config_is_not_recorded(recording):
     assert _gate(recording).returncode == 0
     assert _recorded(recording) == []

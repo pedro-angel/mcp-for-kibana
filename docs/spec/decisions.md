@@ -2406,6 +2406,20 @@ this ledger stands without them.
   the tests (26 MB before, 0.8 MB after). The wheel built from it needs neither; the tests need the runs, and some need git, so they pass only in
   the repository. Evidence: `tests/unit/test_recordings.py`,
   `tests/unit/test_ci_workflow.py`, `tests/unit/test_dod_verdict.py`.
+- **D74 (2026-12-26, owner)** — The grade of a review finding is checked against the rule it
+  names. Each rule of `REVIEW.md` whose breach blocks ends with the same sentence, a finding
+  names its rule or says `[none]`, and the script refuses a review in which a finding names
+  such a rule without 🔴. The script compares names, so whether a finding names the right rule
+  stays with the review session, which reads every `[none]` finding before it posts. The
+  rules that blocked before still do, and "Public text" stays 🟡; what blocks in recorded
+  runs (D73) is now a rule of its own, and so is "No new bugs", which the severity text
+  already named. The reviewer runs on one model, named in the script
+  and checked in its log, so a changed default does not change the review unseen. Amends
+  D71 and D72: a head that only merges `main` into a CLEAR one is pushed with a full GO of
+  its own or of the CLEAR commit, the reviewer is also resumed when its findings are not in
+  their form, and a run of the gate that can record a GO first removes the records of an
+  earlier run on that commit, so the last one counts. Evidence:
+  `scripts/test_independent_review.py`, `tests/unit/test_dod_verdict.py`.
 
 ## Superseded
 
