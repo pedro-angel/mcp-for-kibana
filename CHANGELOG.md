@@ -58,6 +58,15 @@ version section.
 
 ### Changed
 
+- **Calls that can wait for Elastic's package registry get a 60 s timeout.** Kibana asks the
+  registry inside some requests and waits for it without a limit, so a slow registry made them
+  fail at the client's 10 s while Kibana went on. `list_packages`, `list_package_categories`,
+  `get_package`, `uninstall_package`, the package lookups of `install_package`, the create,
+  update and delete of a package policy, `create_agent_policy` and `update_agent_policy` without
+  monitoring, the create, update, delete and test run of a synthetic monitor, and
+  `update_synthetic_private_location` now wait up to 60 s, as package installs already did. Every
+  other call keeps 10 s (D77, which amends D68).
+
 - **The independent review checks what the reviewer read.** `scripts/independent-review.sh`
   takes it from the reviewer's log: a review is CLEAR only when every line of the diff, of
   `REVIEW.md` and of each changed file came back, and the reviewer is resumed, at most
