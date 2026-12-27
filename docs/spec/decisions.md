@@ -2430,6 +2430,18 @@ this ledger stands without them.
   byte for byte. Amends D74: a fault outside the exceptions breaks this rule and not "No new
   bugs" or another rule that blocks. Rules come from `main`, so this holds for reviews after
   the change that adds it. Evidence: `REVIEW.md`, `AGENTS.md` ("Merging a PR").
+- **D76 (2026-12-26, owner)** — Two reviewers read every change, one on Claude Opus and one on
+  Claude Sonnet, side by side and without each other's report; the script names the exact
+  models. The review is CLEAR only when both reports are, and one that is BLOCKING is enough to
+  block. Amends D72 and D74: what D72 takes from the reviewer's log and D74 checks in its
+  findings now holds for each of the two, and each must run on its own model alone. A finding
+  that blocks can be read again (`recheck`): the author names it without giving reasons, and two
+  judges, new sessions on the same two models, read the code for it. It no longer blocks when
+  both answer and neither says that it is right. An answer that lifts counts only when the
+  judge's own Read calls returned the lines it names. What the review session records with
+  `block` cannot be lifted, and nobody sets a finding aside by hand. The CI job of the pre-commit
+  hooks gets a limit of 20 minutes, because the script's tests take longer. Evidence:
+  `scripts/test_independent_review.py`.
 
 ## Superseded
 

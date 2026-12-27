@@ -70,7 +70,7 @@ version section.
 - **The independent review checks the grade of each finding.** A rule of `REVIEW.md` whose
   breach blocks says so in its last sentence, a finding names the rule it applies, and
   `scripts/independent-review.sh` refuses a review that grades a breach of such a rule
-  lower. The reviewer runs on one model, named in the script. `withdraw` also deletes the
+  lower. The script names the model of each reviewer. `withdraw` also deletes the
   CLEAR comment, `hand-over` prints which files the change touches, and a head that only
   merges `main` can be pushed with a full GO of its own. A new rule, "No new bugs", names what
   the severity text already said, and the reviewer reads callers and tests in full. A new run
@@ -81,6 +81,15 @@ version section.
   of `scripts/independent-review.sh` and its test. `AGENTS.md` says that a pull request with a
   blocking fault in such a copy waits for a new copy, and the merge gate has a step that compares
   both files with the shared version when a pull request changes one of them (D75).
+
+- **Two reviewers read every change, and a finding can be read again.**
+  `scripts/independent-review.sh` runs one reviewer on Claude Opus and one on Claude Sonnet,
+  side by side and without each other's report. A review is CLEAR only when both reports
+  are, and one that is BLOCKING blocks. When the author holds that a blocking finding is wrong,
+  the new command `recheck` has two judges, on the same two models, read the code for it; the
+  finding no longer blocks when both answer and neither says that it is right. The CI job that
+  runs the pre-commit hooks has a limit of 20 minutes, up from 10, because the script's tests
+  take longer (D76).
 
 - **The check of archived recordings says more exactly what it accepts.** In
   `scripts/experiment/recordings.py`, a tool call's id, an object's id or a model's name is a

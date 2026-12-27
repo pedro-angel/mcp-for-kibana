@@ -172,8 +172,8 @@ each new head of a PR, in this order:
    worktree of that clone. A new run that starts without uncommitted files first removes the
    record of an earlier run on that commit, so the last one counts; a run that starts with them
    changes no record. Neither does a run over another config.
-2. **The independent review is CLEAR for that exact commit**, with no 🔴 findings: see
-   [The independent review](#the-independent-review) below. The author runs
+2. **The independent review is CLEAR for that exact commit**, with no 🔴 finding that
+   stands: see [The independent review](#the-independent-review) below. The author runs
    `scripts/independent-review.sh hand-over <new folder>`, with a folder outside the repository
    that the review session can read, and gives that session the folder and the full commit id.
    For a PR that is not open yet, add its title and the file with its description:
@@ -256,53 +256,87 @@ reviews its own work. Below, that separate session is the review session, or rev
   Claude's memory files, the local one too, and `AGENTS.md`, all in any case), so nothing in it
   configures a session, and tells the reviewer which paths in `moved.txt`. It refuses a changed
   file with a quote, a backslash or a control character in its name.
-- **Review (`run`).** The reviewer is a headless process, `claude -p --restricted --tools
-  Read,Grep,Glob --strict-mcp-config`, with the text of `main`'s
-  `.claude/agents/pr-reviewer.md` as its system prompt. It always runs on one model, the
-  `REVIEWER_MODEL` of the script. It can read only the export, `main`
-  and the change files, and gets none of the author's reasoning but the PR's own text. No code
-  from the PR runs in the review; `make dod` and CI run the tests. The rules come from `main`,
-  so a PR that changes them is judged by the old ones. When its Read calls left lines out, or
-  its findings are not in their form (see Verdict), `run` resumes the same session with the same
-  limits, at most twice, says what is missing, and asks it to grade every finding again. It names
-  a changed file by its line in `files.txt`, so no name from the PR reaches the prompt, and does
-  not ask twice for the same list of lines. The last report counts, and `record.md` shows every round's.
-  There is no resume after a report that may block: one with a 🔴 anywhere, with a finding graded
-  too low, or with a line about the verdict that is not exactly `Verdict: CLEAR` or
-  `Verdict: INCOMPLETE`. A report without a verdict line counts as unfinished here, not as one
-  that may block.
-- **Verdict.** BLOCKING when the report has a 🔴 finding, a finding graded too low, or no single
-  `Verdict: CLEAR` line. A finding is graded too low when it names a rule of `main`'s `REVIEW.md`
-  that ends with "A breach is 🔴." and is not 🔴.
-  INCOMPLETE when the report says so or has no verdict, and nothing in it blocks; when its
-  `Read in full:` list is not exactly the changed files; when it has no `Review-rule changes:`
-  section; when its findings are not in the form that the reviewer agent file gives, each with a
-  rule of `REVIEW.md` or `[none]` (it needs one line `Findings: none`, or one line `Findings` with
-  only findings under it, and no other line that starts with the word "Finding" or "Findings",
-  except one that is only the name of a changed file, or a bullet under `Review-rule changes:`
-  that starts with "Findings" and goes on as a sentence), or another line names a rule that blocks
-  as `[<Name>]`; when the reviewer did not read everything; or when its log names another model
-  than `REVIEWER_MODEL`, because Claude Code can move a request to another one by itself, and then
-  there is no resume either: run the reviewer again, and post nothing. Otherwise CLEAR.
-  The script checks a grade only against the rule the finding names, not whether it names the
-  right one. So before `post`, the review thread reads the whole report, and every finding that
-  says `[none]` in every round of `record.md`, and uses `block` (below) when one breaks a rule
-  that blocks.
-  What was read is taken from the reviewer's own log (`stream.jsonl`), not from its report: the
-  results of its Read calls must hold every line of the diff, of `main`'s `REVIEW.md` and of each
-  changed file (`main`'s copy of a deleted file). A run of bytes that are not UTF-8 counts as one
-  character, and a NUL as a space. A symlink or a submodule is read in the diff, and an image
-  counts when Read returned it as one.
-  Any other file that Read does not return line by line, such as an archive, a PDF or a notebook,
-  keeps the review INCOMPLETE, and so does a single line longer than the reviewer's context.
-  Recorded run data is read in full too, so a PR that adds it holds at most 10 runs (about 30
-  files), as text with lines of at most 2,000 characters, because the reviewer's tool may cut
-  longer ones: `recordings.py fold <block folder>` breaks them without loss. A larger block is
-  archived, and the PR holds only its manifest and summary
-  ([Archived recordings](#archived-recordings)).
-  When the review session itself finds a 🔴 that the report misses or grades lower, it records
-  that with `block <dir> "<reason>"`. In that clone the verdict of that commit is then
-  BLOCKING, whatever a later run of the reviewer says, in a new folder too.
+- **Review (`run`).** Two reviewers read every change side by side, one on Claude Opus and one on
+  Claude Sonnet: the names and exact models are `REVIEWERS` in the script. Each is a headless
+  process, `claude -p --restricted --tools Read,Grep,Glob --strict-mcp-config`, with the text of
+  `main`'s `.claude/agents/pr-reviewer.md` as its system prompt. It can read only the export, `main`
+  and the change files. It gets none of the author's reasoning but the PR's own text, and does not
+  see the other one's report. No code from the PR runs in the review; `make dod` and CI run the
+  tests. The rules come from `main`, so a PR that changes them is judged by the old ones. When a
+  reviewer's Read calls left lines out, or its findings are not in their form (see Verdict), `run`
+  resumes the same session with the same limits, at most twice, says what is missing, and asks it to
+  grade every finding again. It names a changed file by its line in `files.txt`, and a line of the
+  report by its number and what is wrong with it, so no text from the PR reaches the prompt, and
+  does not ask twice for the same list of lines. The last report counts, and `record.md` shows every
+  round's of both. There is no resume after a report that may block: one with a 🔴 anywhere, with a
+  finding graded too low, with a line about the verdict that is not exactly `Verdict: CLEAR` or
+  `Verdict: INCOMPLETE`, or with no verdict line and the word "blocking". Any other report without a
+  verdict line counts as unfinished here. Both reviewers always finish, also when the other one
+  blocks or fails. `run` again starts only a reviewer whose report is missing or INCOMPLETE; a
+  finished one keeps its report.
+- **Verdict.** The change is BLOCKING when one of the two reports is, CLEAR only when both are, and
+  INCOMPLETE otherwise, also when a reviewer failed. A report is BLOCKING when it has a 🔴 finding, a
+  finding graded too low, or no single `Verdict: CLEAR` line. A finding is graded too low when it
+  names a rule of `main`'s `REVIEW.md` that ends with "A breach is 🔴." and is not 🔴. INCOMPLETE
+  instead when only that line is missing: the report has no 🔴 anywhere and no other line about the
+  verdict, and it says `Verdict: INCOMPLETE`, or has no verdict line and does not call itself
+  blocking. INCOMPLETE too when its `Read in full:` list is not exactly the changed files; when it
+  has no `Review-rule changes:` section; when its findings are not in the form that the reviewer
+  agent file gives, each with a rule of `REVIEW.md` or `[none]` (it needs one line `Findings: none`,
+  or one line `Findings` with only findings under it, and no other line that starts with the word
+  "Finding" or "Findings", except one that is only the name of a changed file, or a bullet under
+  `Review-rule changes:` that starts with "Findings" and goes on as a sentence), or another line
+  names a rule that blocks as `[<Name>]`; when the reviewer did not read everything; or when its log
+  names another model than its own in `REVIEWERS`, because Claude Code can move a request to another
+  one by itself, and then there is no resume either: `run` again, and post nothing. Otherwise CLEAR.
+  The script checks a grade only against the rule the finding names, not whether it names the right
+  one. So before `post`, the review thread reads both reports whole, and every finding that says
+  `[none]` or names the rule "Shared review script" in every round of `record.md`, and uses `block`
+  (below) when one breaks a rule that blocks. What was read is taken from the reviewer's own log
+  (`stream.jsonl`), not from its report: the results of its Read calls must hold every line of the
+  diff, of `main`'s `REVIEW.md` and of each changed file (`main`'s copy of a deleted file). A run of
+  bytes that are not UTF-8 counts as one character, and a NUL as a space. A symlink or a submodule
+  is read in the diff, and an image counts when Read returned it as one. Any other file that Read
+  does not return line by line, such as an archive, a PDF or a notebook, keeps the review
+  INCOMPLETE, and so does a single line longer than the reviewer's context. Recorded run data is
+  read in full too, so a PR that adds it holds at most 10 runs (about 30 files), as text with lines
+  of at most 2,000 characters, because the reviewer's tool may cut longer ones:
+  `recordings.py fold <block folder>` breaks them without loss. A larger block is archived, and the PR holds only its
+  manifest and summary ([Archived recordings](#archived-recordings)). When the review thread itself
+  finds a 🔴 that a report misses or grades lower, it records that with `block <dir> "<reason>"`. In
+  that clone the verdict of that commit is then BLOCKING, whatever a later run or a recheck says, in
+  a new folder too.
+- **A finding that seems wrong (`recheck`).** The author of the change may hold that a blocking
+  finding is wrong. For a PR from outside, the thread that takes it through this gate may. It names
+  the finding to the review thread, without its reasons, and the review thread runs
+  `recheck <dir> <finding>` with the finding's name from `verdict`, such as `opus-1`. Two judges,
+  new sessions on the reviewers' two models with the reviewers' limits, read the code for it side by
+  side. They get the words of the finding, and not who wrote it, that somebody doubts it, or each
+  other's answer. Each says that it is right, false, or true but not blocking. The finding is lifted
+  only when both answered and neither says that it is right. An answer that lifts counts only in its
+  fixed form, and when that judge's own Read calls returned the lines it names. A judge that failed
+  or ran on another model gave no answer, and only that one runs again. A finding with two answers
+  does not go to the judges again in that review. The same defect in both reports is two findings,
+  and each goes to the judges on its own. Run one `recheck` at a time in a folder, and no `run`
+  beside it.
+  - Only a finding that the script lists as blocking can be lifted: a 🔴, or one graded too low. A
+    `block` stays over every lift.
+  - When every blocking finding of a report is lifted, the report counts as CLEAR if its one verdict
+    line fits, `Verdict: BLOCKING (n 🔴)` with the number of 🔴 that the script found, or
+    `Verdict: CLEAR` when it found none, and if no 🔴 stands anywhere else in it. Otherwise it stays BLOCKING,
+    and the way on is a review in a new folder from `prepare`, unless a finding of the other report
+    still blocks or a `block` stands. `verdict` names the way on. After a lift the review thread
+    reads that report again before `post`, and uses `block` when anything else in it says that the
+    change must not merge.
+  - When the rest of a report that would count as CLEAR is not complete, it is INCOMPLETE, or stays
+    BLOCKING when it has other words about a verdict. An INCOMPLETE one goes on in its session at
+    once, at most two resumes. If that does not complete it, `run` starts the reviewer again, as
+    after any INCOMPLETE report, and `record.md` keeps the earlier one. Neither happens while a
+    `block` stands. In the new report a finding in the same words stays lifted; in other words it is
+    a new one.
+  - `record.md` keeps the finding and both answers. The public comment stays the same. The verdict
+    comment on the PR says that a finding was lifted only when that finding may be public; otherwise
+    it says nothing about it.
 - **On CLEAR (`post`)**, one comment goes on the open PR or, for a PR that is not open yet, on a
   new issue with its title and description. A PR that was opened after `prepare` must have the
   title and description the reviewer read, or nothing is posted. The comment is exactly the line
@@ -325,12 +359,12 @@ reviews its own work. Below, that separate session is the review session, or rev
   keeps its result until it runs again. When the blocked commit only merges `main` into a CLEAR
   one, `revoke` deletes the comment of that one.
 - **In both cases** the session keeps `record.md` (every round's full report, what was read, the
-  head commit and the session ids) and `stream.jsonl` privately, one of each per run, and sends
-  the author every finding, also one that a later round dropped. For a PR written elsewhere, such
+  head commit and the session ids) and each `stream.jsonl` privately, and sends the author
+  every finding, also one that a later round dropped. For a PR written elsewhere, such
   as Dependabot's or an outside contributor's, the full report goes to the session that takes it
-  through this merge gate, never to GitHub. Fix every 🔴. A 🔴 in an unchanged copy of the
-  shared review script or its test is corrected in the shared version, and the pull request waits
-  for the new copy. Fix or answer each 🟡; send each 🟣 to the backlog.
+  through this merge gate, never to GitHub. Fix every 🔴 that was not lifted by a recheck. A 🔴 in
+  an unchanged copy of the shared review script or its test is corrected in the shared version, and
+  the pull request waits for the new copy. Fix or answer each 🟡; send each 🟣 to the backlog.
 - **The gate.** The `review-gate` job of `ci.yml` passes only when a PR comment by
   `pedro-angel`, posted through the Claude GitHub App, has that marker for the exact head commit
   alone on its last line, or when the head only merges `main` into such a commit. It removes
@@ -407,7 +441,7 @@ Security issues are handled by where they live:
 - **In the released package:** through the repository's private vulnerability reporting and a
   draft security advisory, published with the fixed release (see `SECURITY.md`). The
   advisory's temporary private fork runs no CI and its merge ignores the ruleset, so a fix
-  made there passes this merge gate by hand (`make dod`, and the reviewer agent run on an
+  made there passes this merge gate by hand (`make dod`, and both reviewers run on an
   export of the fix, since `scripts/independent-review.sh` reads this repository only) before
   the maintainer merges it.
 - **In CI, workflows or the development process:** an ordinary pull request through this merge
