@@ -157,7 +157,7 @@ version section.
   `create_agent_policy` or `update_agent_policy` when the resulting policy has
   monitoring on, passed or already stored (Kibana installs or upgrades `elastic_agent` inside the request), used the
   client's 10 s timeout; `elastic_agent` took 10.9 s on 9.4.9 and 9.1 s on 9.5.6.
-  Those calls now wait up to 60 s; every other call keeps 10 s (D68).
+  Those calls now wait up to 60 s (D68).
 
 - **OpenTelemetry 1.46.2, mypy 2.5.0 and other tool bumps.** `uv.lock` moves
   opentelemetry-sdk and opentelemetry-exporter-otlp-proto-http (the `otel` extra)

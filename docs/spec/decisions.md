@@ -1855,7 +1855,7 @@ this ledger stands without them.
   cleaned up by the next (caller-chosen ids first, then the `mcp-sweep-`
   name prefix, and the short URL by the marker path its locator holds). One effect outlives it, as for the contract tier's own
   synthetics test: Kibana installs the `synthetics` package for the first
-  private location. The two ephemeral suites drive their actions through
+  ~~private location~~ monitor on a private location (corrected by D77). The two ephemeral suites drive their actions through
   the same server and a `Client` (the `call_tool` fixture in
   `tests/ephemeral/conftest.py`): each confirm-gated call (`bulk_*`,
   `update_output` on the default output, `disable_streams`) is made first
@@ -2235,6 +2235,11 @@ this ledger stands without them.
   Synthetics had a registry connection open while it ran, and reassigning, upgrading
   and unenrolling agents, one or several, and writing outputs did not get slower under a 5 s delay
   (the upgrade of a single agent was measured only on a request that Kibana refused).
+  Two calls next to the listed ones were measured on both 9.6.0 and 9.5.8 and do not wait:
+  `delete_agent_policy`, also for a policy with package policies on it (2.7 s and 3.4 s, the same
+  with the delay), and `create_synthetic_private_location`, with the `synthetics` package absent
+  or installed (0.8 s to 0.9 s, the same with the delay). Creating the location does not install
+  that package, contrary to D60; creating the first monitor on it does (seen on 9.5.8).
   **Why now**: on 2026-12-27 two live tests ran into the 10 s limit in one CI run, a monitor
   update on 9.5.8 (Kibana finished it after about 13.5 s) and a package lookup on 9.6.0. A slow
   registry is the likely cause, not a proven one: the delay reproduces both errors, but the run

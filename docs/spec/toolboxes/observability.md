@@ -216,7 +216,8 @@ exclusions, not repeated here.
 
 ## Enforcement
 
-- `tests/unit/adapters/test_registry_timeout.py` — the timeout each Synthetics request sends (D77)
+- `tests/unit/adapters/test_registry_timeout.py` — the five Synthetics calls that wait for the package
+  registry send 60 s; reading a monitor and creating or deleting a private location send none (D77)
 - `tests/unit/toolboxes/test_observability.py` — registers all 22 tools against a fake gateway
   and pins their hints and the absence of `space`; pins `get_synthetic_monitor`'s not-found,
   `list_apm_environments`' sentinel, `get_uptime_settings`' nested-email shape,

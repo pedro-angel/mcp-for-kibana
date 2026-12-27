@@ -17,7 +17,8 @@ naming the object to remove by hand, and a run killed before its teardown is
 cleaned up by the next (caller-chosen ids, the name prefix, and for the short
 URL, which has neither, its marker path). One effect
 outlives the run, as it does for the contract tier's own synthetics test:
-Kibana installs the `synthetics` package for the first private location.
+Kibana installs the `synthetics` package for the first monitor on a private
+location.
 """
 
 import asyncio

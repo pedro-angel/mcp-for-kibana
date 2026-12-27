@@ -161,7 +161,7 @@ def test_package_policy_crud_live(gateway):
         inactivity_timeout=None, description=None)
     pp = None
     try:
-        version = gateway._client.fleet_epm.get_package(
+        version = gateway._registry_client().fleet_epm.get_package(
             pkg_name="fleet_server").body["item"]["version"]
         pp = gateway.create_package_policy(
             name=f"mcp-t8-pp-{suffix}", package={"name": "fleet_server", "version": version},
@@ -316,8 +316,8 @@ def test_agent_diagnostics_live(gateway):
 
 
 def _ensure_uninstalled(gateway, name):
-    if gateway._client.fleet_epm.get_package(pkg_name=name).body["item"].get("status") == "installed":
-        gateway._client.fleet_epm.uninstall_package(pkg_name=name, force=True)
+    if gateway._registry_client().fleet_epm.get_package(pkg_name=name).body["item"].get("status") == "installed":
+        gateway._registry_client().fleet_epm.uninstall_package(pkg_name=name, force=True)
 
 
 @pytest.mark.fleet_unaware
@@ -335,7 +335,7 @@ def test_package_install_uninstall_live(gateway):
             gateway.install_package(name="no-such-integration-00000000")
 
         installed = gateway.install_package(name="tcp")
-        latest = gateway._client.fleet_epm.get_package(pkg_name="tcp").body["item"]["latestVersion"]
+        latest = gateway._registry_client().fleet_epm.get_package(pkg_name="tcp").body["item"]["latestVersion"]
         assert (installed.status, installed.version, installed.already_installed) == (
             "installed", latest, False)
         assert gateway.install_package(name="tcp").already_installed is True
@@ -360,7 +360,7 @@ def test_package_install_uninstall_live(gateway):
         assert gateway.get_package_policy(pp.id).id == pp.id  # the refusal kept it
         # Premise of the refusal: Kibana's own uninstall, no force, deletes a
         # package's package policies when no agent uses them.
-        gateway._client.fleet_epm.uninstall_package(pkg_name="tcp")
+        gateway._registry_client().fleet_epm.uninstall_package(pkg_name="tcp")
         with pytest.raises(KibanaNotFound):
             gateway.get_package_policy(pp.id)
         # The owner's flow: remove the integration from the agent policy, then uninstall.
@@ -383,12 +383,13 @@ def test_package_install_uninstall_live(gateway):
 
 @contextlib.contextmanager
 def _fleet_space(gateway):
-    """A throwaway space and a Fleet client scoped to it (deleted with force)."""
+    """A throwaway space and a Fleet client scoped to it (deleted with force). Its
+    calls can wait for the package registry, so it gets the longer timeout (D77)."""
     space_id = f"mcp-d51-sp-{uuid.uuid4().hex[:8]}"
     gateway.create_space(space_id, f"mcp-for-kibana {space_id}", "created by a contract test",
                          None, None, None, None)
     try:
-        yield space_id, gateway._client.space(space_id, validate=False)
+        yield space_id, gateway._registry_client().space(space_id, validate=False)
     finally:
         gateway.delete_space(space_id, force=True)
 
@@ -437,7 +438,7 @@ def test_uninstall_refused_for_a_space_the_key_cannot_list_live(gateway, restric
             name=f"mcp-d51-sp-{space_id}", namespace="default", monitoring_enabled=[]).body["item"]
         try:
             gateway.install_package(name="tcp")
-            version = gateway._client.fleet_epm.get_package(pkg_name="tcp").body["item"]["version"]
+            version = gateway._registry_client().fleet_epm.get_package(pkg_name="tcp").body["item"]["version"]
             pp = scoped.fleet_policies.create_package_policy(
                 name=f"mcp-d51-sp-tcp-{space_id}", namespace="default", policy_ids=[pol["id"]],
                 package={"name": "tcp", "version": version}).body["item"]
@@ -465,7 +466,7 @@ def test_uninstall_refused_for_a_space_the_key_cannot_list_live(gateway, restric
                     gateway.uninstall_package(name="tcp")
                 with pytest.raises(AuthorizationException, match=(
                         r"used in spaces you are not authorized to access")):
-                    restricted._client.fleet_epm.uninstall_package(pkg_name="tcp")
+                    restricted._registry_client().fleet_epm.uninstall_package(pkg_name="tcp")
             assert scoped.fleet_policies.get_package_policy(
                 package_policy_id=pp["id"]).body["item"]["id"] == pp["id"]  # still kept
             scoped.fleet_policies.delete_package_policy(package_policy_id=pp["id"])
@@ -485,7 +486,7 @@ def test_uninstall_fleet_server_package_refused_live(gateway):
         name=f"mcp-d51-fs-{suffix}", namespace="default", monitoring_enabled=[])
     pp = None
     try:
-        version = gateway._client.fleet_epm.get_package(
+        version = gateway._registry_client().fleet_epm.get_package(
             pkg_name="fleet_server").body["item"]["version"]
         pp = gateway.create_package_policy(
             name=f"mcp-d51-fs-{suffix}", package={"name": "fleet_server", "version": version},
@@ -508,7 +509,7 @@ _SHARED_VIEWS = frozenset({"logs-*", "metrics-*"})
 
 
 def _package_status(gateway, name):
-    return gateway._client.fleet_epm.get_package(pkg_name=name).body["item"].get("status")
+    return gateway._registry_client().fleet_epm.get_package(pkg_name=name).body["item"].get("status")
 
 
 @pytest.mark.fleet_unaware
@@ -528,7 +529,7 @@ def test_uninstall_elastic_agent_refused_while_monitoring_live(gateway):
                 pass
         return found
 
-    item = gateway._client.fleet_epm.get_package(pkg_name="elastic_agent").body["item"]
+    item = gateway._registry_client().fleet_epm.get_package(pkg_name="elastic_agent").body["item"]
     before, views_before = item.get("status"), views()
     latest = item["version"]  # the registry's newest, read before anything installs
     installed = (item.get("installationInfo") or {}).get("version")
