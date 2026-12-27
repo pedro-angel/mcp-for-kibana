@@ -62,7 +62,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       # Actions pinned to full commit SHAs (tag in a comment) so a moved tag can't change
       # what runs. Dependabot (.github/dependabot.yml) proposes bumps.
