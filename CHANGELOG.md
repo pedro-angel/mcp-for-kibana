@@ -76,6 +76,12 @@ version section.
   the severity text already said, and the reviewer reads callers and tests in full. A new run
   of `make dod` on a commit replaces the record of the earlier one (D74).
 
+- **Faults in the shared review script are corrected in its shared version.** `REVIEW.md` has
+  a new rule, "Shared review script", that says how a review grades a fault in an unchanged copy
+  of `scripts/independent-review.sh` and its test. `AGENTS.md` says that a pull request with a
+  blocking fault in such a copy waits for a new copy, and the merge gate has a step that compares
+  both files with the shared version when a pull request changes one of them (D75).
+
 - **The check of archived recordings says more exactly what it accepts.** In
   `scripts/experiment/recordings.py`, a tool call's id, an object's id or a model's name is a
   JSON key only under the keys that `recording_keys.json` now lists for it under `ids`;
