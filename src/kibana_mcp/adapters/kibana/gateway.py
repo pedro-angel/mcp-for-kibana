@@ -208,11 +208,12 @@ _TIMEOUT_GUIDANCE = (
     "server's KIBANA_URL is reachable"
 )
 
-# A package install runs inside one Kibana request, and so does an agent policy
-# create or update with monitoring on (Kibana installs or upgrades elastic_agent
-# first). elastic_agent took 10.9 s on 9.4.9 and 9.1 s on 9.5.6 against the
-# client's 10 s default, so these calls get over five times the largest seen (D68; measured under D51, D65).
-SLOW_INSTALL_TIMEOUT_S = 60.0
+# Kibana asks the Elastic Package Registry for package data inside some requests, and
+# sets no time limit on it, so those requests last as long as the registry takes. A
+# package install runs inside its request too (elastic_agent took 10.9 s on 9.4.9). The
+# calls that go through `_registry_client` get this limit instead of the client's 10 s
+# (D77, which amends D68); D77 lists them and how they were measured.
+REGISTRY_TIMEOUT_S = 60.0
 
 
 def _translated(e: BaseException, space: str | None) -> BaseException:
@@ -2535,7 +2536,7 @@ class KibanaPyGateway:
     ) -> SyntheticMonitor:
         # Only private locations: a self-managed stack has no Elastic-managed
         # ones ("No Elastic managed location available to use", 9.5.4).
-        body = self._client.synthetics.create_monitor(**_given(
+        body = self._registry_client().synthetics.create_monitor(**_given(
             type=type, name=name, private_locations=private_locations, url=url, host=host,
             inline_script=inline_script,
             schedule=_monitor_schedule(schedule) if schedule is not None else None,
@@ -2553,7 +2554,7 @@ class KibanaPyGateway:
         # The PUT is partial: omitted fields keep their values (probed on 9.5.4),
         # so only the given ones are sent and nothing is read back first.
         with _known_id("synthetic monitor", monitor_id):
-            body = self._client.synthetics.update_monitor(**_given(
+            body = self._registry_client().synthetics.update_monitor(**_given(
                 id=monitor_id, name=name, url=url, host=host, inline_script=inline_script,
                 schedule=_monitor_schedule(schedule) if schedule is not None else None,
                 enabled=enabled, tags=tags, private_locations=private_locations,
@@ -2563,13 +2564,13 @@ class KibanaPyGateway:
     @_translate_errors
     def test_synthetic_monitor(self, monitor_id: str) -> str:
         with _known_id("synthetic monitor", monitor_id):
-            body = self._client.synthetics.test_monitor(monitor_id=monitor_id).body
+            body = self._registry_client().synthetics.test_monitor(monitor_id=monitor_id).body
         return str(body.get("testRunId", ""))
 
     @_translate_errors
     def delete_synthetic_monitor(self, monitor_id: str) -> None:
         with _known_id("synthetic monitor", monitor_id):
-            body = self._client.synthetics.delete_monitor(id=monitor_id).body
+            body = self._registry_client().synthetics.delete_monitor(id=monitor_id).body
         _deleted(body, "synthetic monitor", monitor_id)
 
     @_translate_errors
@@ -2622,7 +2623,7 @@ class KibanaPyGateway:
     ) -> SyntheticPrivateLocation:
         # The label is the only editable attribute (kibana-py, Kibana's schema).
         with _known_id("private location", location_id):
-            body = self._client.synthetics.update_private_location(
+            body = self._registry_client().synthetics.update_private_location(
                 id=location_id, label=label
             ).body
         return _to_private_location(body)
@@ -3736,7 +3737,7 @@ class KibanaPyGateway:
 
     @_translate_errors
     def list_packages(self) -> list[FleetPackage]:
-        body = self._client.fleet_epm.get_packages().body
+        body = self._registry_client().fleet_epm.get_packages().body
         return [_to_fleet_package(p) for p in body.get("items", [])]
 
     @_translate_errors
@@ -3759,14 +3760,14 @@ class KibanaPyGateway:
 
     @_translate_errors
     def get_package(self, name: str) -> FleetPackage:
-        item = self._client.fleet_epm.get_package(pkg_name=name).body.get("item") or {}
+        item = self._registry_client().fleet_epm.get_package(pkg_name=name).body.get("item") or {}
         if not item:
             raise KibanaNotFound(f"integration package '{name}' not found")
         return _to_fleet_package(item)
 
     @_translate_errors
     def list_package_categories(self) -> list[FleetPackageCategory]:
-        body = self._client.fleet_epm.get_categories().body
+        body = self._registry_client().fleet_epm.get_categories().body
         return [_to_fleet_category(c) for c in body.get("items", [])]
 
     @_translate_errors
@@ -3798,8 +3799,7 @@ class KibanaPyGateway:
         self, *, name: str, namespace: str, description: str | None = None,
         monitoring_enabled: list[str] | None = None, inactivity_timeout: int | None = None,
     ) -> FleetAgentPolicy:
-        client = self._slow_install_client() if monitoring_enabled else self._client
-        body = client.fleet_policies.create_agent_policy(
+        body = self._registry_client().fleet_policies.create_agent_policy(
             name=name, namespace=namespace, description=description,
             monitoring_enabled=monitoring_enabled, inactivity_timeout=inactivity_timeout,
         ).body
@@ -3818,8 +3818,7 @@ class KibanaPyGateway:
             raise KibanaRejected(f"agent policy '{agent_policy_id}' is managed and cannot be updated")
         body = _rmw_body(self._client.fleet_policies.update_agent_policy, raw, changes)
         body["agent_policy_id"] = agent_policy_id  # re-set the path kwarg explicitly
-        client = self._slow_install_client() if body.get("monitoring_enabled") else self._client
-        resp = client.fleet_policies.update_agent_policy(**body).body
+        resp = self._registry_client().fleet_policies.update_agent_policy(**body).body
         return _to_fleet_agent_policy(resp["item"])
 
     @_translate_errors
@@ -3847,7 +3846,7 @@ class KibanaPyGateway:
         kwargs: dict[str, Any] = {"name": name, "package": package, "policy_id": agent_policy_id}
         if inputs is not None:
             kwargs["inputs"] = inputs
-        body = self._client.fleet_policies.create_package_policy(**kwargs).body
+        body = self._registry_client().fleet_policies.create_package_policy(**kwargs).body
         return _to_fleet_package_policy(body["item"])
 
     @_translate_errors
@@ -3884,12 +3883,12 @@ class KibanaPyGateway:
         # where the equivalent raw "id" is harmless and intentionally kept).
         body.pop("id", None)
         body["package_policy_id"] = package_policy_id  # re-set the path kwarg explicitly
-        resp = self._client.fleet_policies.update_package_policy(**body).body
+        resp = self._registry_client().fleet_policies.update_package_policy(**body).body
         return _to_fleet_package_policy(resp["item"])
 
     @_translate_errors
     def delete_package_policy(self, *, package_policy_id: str, force: bool = False) -> None:
-        self._client.fleet_policies.delete_package_policy(
+        self._registry_client().fleet_policies.delete_package_policy(
             package_policy_id=package_policy_id, force=(force or None))
 
     # --- fleet writes: output CRUD (#81) ---
@@ -4071,19 +4070,19 @@ class KibanaPyGateway:
             raise KibanaNotFound(unknown_agent_message(agent_id)) from e
         return [_to_fleet_agent_diagnostics(u) for u in body.get("items", [])]
 
-    def _slow_install_client(self) -> Any:
-        """The client for a call that installs a package inside the request:
-        the same client with SLOW_INSTALL_TIMEOUT_S (D68). The fleet tools take
+    def _registry_client(self) -> Any:
+        """The client for a call that can wait for the package registry: the same
+        client with REGISTRY_TIMEOUT_S (D77). The fleet and synthetics tools take
         no `space`, so their client is the root one; any other client (a test
         fake, a space-scoped one) is returned unchanged."""
         if isinstance(self._client, kibana.Kibana):
-            return self._client.options(request_timeout=SLOW_INSTALL_TIMEOUT_S)
+            return self._client.options(request_timeout=REGISTRY_TIMEOUT_S)
         return self._client
 
     def _read_package(self, name: str) -> dict[str, Any]:
         try:
             item: dict[str, Any] = (
-                self._client.fleet_epm.get_package(pkg_name=name).body.get("item") or {})
+                self._registry_client().fleet_epm.get_package(pkg_name=name).body.get("item") or {})
         except NotFoundError as e:
             raise KibanaNotFound(unknown_package_message(name)) from e
         if not item:
@@ -4105,7 +4104,7 @@ class KibanaPyGateway:
         if version is not None:
             kwargs["pkg_version"] = version
         try:
-            self._slow_install_client().fleet_epm.install_package(**kwargs)
+            self._registry_client().fleet_epm.install_package(**kwargs)
         except NotFoundError as e:
             # Only a version can be unknown here: the read found the name.
             raise KibanaNotFound(unknown_version_message(name, version or "", latest)) from e
@@ -4204,7 +4203,7 @@ class KibanaPyGateway:
         # Never forced: with a package policy left (one created since the read),
         # Kibana refuses it (400) when agents use it and deletes it otherwise.
         try:
-            self._client.fleet_epm.uninstall_package(pkg_name=name)
+            self._registry_client().fleet_epm.uninstall_package(pkg_name=name)
         except AuthorizationException as e:
             if "spaces you are not authorized to access" not in str(e.message):
                 raise

@@ -240,9 +240,16 @@ object's body.
   Cloud, outside this project's Basic/self-managed baseline.
 - **Registry-backed reads are unbounded**: `list_packages` proxies the full
   Elastic Package Registry catalog with no filtering exposed.
+- **Some calls last as long as the package registry takes** (D77): Kibana asks it inside
+  `list_packages`, `list_package_categories`, `get_package`, `install_package`,
+  `uninstall_package`, the three package-policy writes, `create_agent_policy` and
+  `update_agent_policy`, without a time limit of its own. Those requests wait up to 60 s before
+  the timeout error, every other fleet request 10 s.
 
 ## Enforcement
 
+- `tests/unit/adapters/test_registry_timeout.py` — the timeout each request sends: 60 s for the
+  calls that can wait for the package registry, none (the client's 10 s) for others (D77).
 - `tests/unit/toolboxes/test_fleet.py` — tool count/tier membership,
   annotation directions, bulk empty/missing-confirm rejection,
   `update_output`'s `confirm` forwarded and excluded from `changes`,

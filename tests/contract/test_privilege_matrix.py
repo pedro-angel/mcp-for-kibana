@@ -264,7 +264,7 @@ def tcp_installed(matrix):
     left as it was found (removed, or installed again if a row uninstalled a
     tcp that was there before). Yields whether Fleet space awareness is on."""
     with KibanaPyGateway.connect(os.environ["KIBANA_URL"], os.environ["KIBANA_TEST_API_KEY"]) as gw:
-        epm = gw._client.fleet_epm
+        epm = gw._registry_client().fleet_epm
 
         def installed():
             return epm.get_package(pkg_name="tcp").body["item"].get("status") == "installed"

@@ -58,6 +58,15 @@ version section.
 
 ### Changed
 
+- **Calls that can wait for Elastic's package registry get a 60 s timeout.** Kibana asks the
+  registry inside some requests and waits for it without a limit, so a slow registry made them
+  fail at the client's 10 s while Kibana went on. `list_packages`, `list_package_categories`,
+  `get_package`, `uninstall_package`, the package lookups of `install_package`, the create,
+  update and delete of a package policy, `create_agent_policy` and `update_agent_policy` without
+  monitoring, the create, update, delete and test run of a synthetic monitor, and
+  `update_synthetic_private_location` now wait up to 60 s, as package installs already did. Every
+  other call keeps 10 s (D77, which amends D68).
+
 - **The independent review checks what the reviewer read.** `scripts/independent-review.sh`
   takes it from the reviewer's log: a review is CLEAR only when every line of the diff, of
   `REVIEW.md` and of each changed file came back, and the reviewer is resumed, at most
@@ -148,7 +157,7 @@ version section.
   `create_agent_policy` or `update_agent_policy` when the resulting policy has
   monitoring on, passed or already stored (Kibana installs or upgrades `elastic_agent` inside the request), used the
   client's 10 s timeout; `elastic_agent` took 10.9 s on 9.4.9 and 9.1 s on 9.5.6.
-  Those calls now wait up to 60 s; every other call keeps 10 s (D68).
+  Those calls now wait up to 60 s (D68).
 
 - **OpenTelemetry 1.46.2, mypy 2.5.0 and other tool bumps.** `uv.lock` moves
   opentelemetry-sdk and opentelemetry-exporter-otlp-proto-http (the `otel` extra)

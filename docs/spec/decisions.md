@@ -1855,7 +1855,7 @@ this ledger stands without them.
   cleaned up by the next (caller-chosen ids first, then the `mcp-sweep-`
   name prefix, and the short URL by the marker path its locator holds). One effect outlives it, as for the contract tier's own
   synthetics test: Kibana installs the `synthetics` package for the first
-  private location. The two ephemeral suites drive their actions through
+  ~~private location~~ monitor on a private location (corrected by D77). The two ephemeral suites drive their actions through
   the same server and a `Client` (the `call_tool` fixture in
   `tests/ephemeral/conftest.py`): each confirm-gated call (`bulk_*`,
   `update_output` on the default output, `disable_streams`) is made first
@@ -2200,19 +2200,55 @@ this ledger stands without them.
 
 - **D68 (2026-12-20, owner)** — A call that installs a package inside the
   request gets a 60 s timeout; every other call keeps the client's 10 s
-  default. `install_package`, and `create_agent_policy` or
+  default (amended by D77). `install_package`, and `create_agent_policy` or
   `update_agent_policy` when the resulting policy has monitoring on, whether
   passed or already stored (the update sends the merged policy; Kibana installs or
   upgrades `elastic_agent` first), go through the same client with
-  `options(request_timeout=60)` (`SLOW_INSTALL_TIMEOUT_S` in the adapter).
+  `options(request_timeout=60)` (the adapter's constant, `REGISTRY_TIMEOUT_S` since D77).
   Measured: `elastic_agent` took 10.9 s on 9.4.9 (D65) and 9.1 s on 9.5.6,
   `kubernetes` 4.2 s and `nginx` 5.2 s (D51); 60 s is over five times the
   largest. One constant, not a setting: no deployment has asked to tune it.
-  Reads stay on the default, so an unreachable Kibana still fails in 10 s.
+  ~~Reads stay on the default, so an unreachable Kibana still fails in 10 s.~~
+  (Amended by D77: the three reads that wait for the package registry do not.)
   Resolves the per-call timeout D51 and D65 left open; D65's guidance stays
   for a call that outlasts 60 s. Evidence:
-  `tests/unit/adapters/test_slow_install_timeout.py` (a real kibana-py
+  `tests/unit/adapters/test_registry_timeout.py` (a real kibana-py
   client whose transport records each request's timeout).
+- **D77 (2026-12-27, probed on 9.6.0 and in part on 9.5.8; owner)** — A call that can
+  wait for the Elastic Package Registry gets the 60 s timeout. Amends D68, which gave it only to
+  calls that install a package and left every other call, reads included, at the client's 10 s.
+  Kibana asks the registry for package data inside some requests and sets no time limit on it,
+  so such a request lasts as long as the registry takes, whether it installs anything or not.
+  **The 60 s calls**: the reads `list_packages`, `list_package_categories` and `get_package`
+  (also the package lookup inside `install_package` and `uninstall_package`);
+  `install_package`, `uninstall_package`; `create_agent_policy`, `update_agent_policy`, with
+  monitoring on or off (off waits too once `elastic_agent` is installed);
+  `create_package_policy`, `update_package_policy`, `delete_package_policy`;
+  `create_synthetic_monitor`, `update_synthetic_monitor`, `test_synthetic_monitor`,
+  `delete_synthetic_monitor` and `update_synthetic_private_location`. Only the request that
+  waits gets it: the reads these tools make first (settings, policies) keep 10 s.
+  **How they were found**: a proxy delayed only Kibana's connections to the registry, by 4 s
+  each, on a local 9.6.0 stack, and these calls took longer by a multiple of it (`get_package`
+  0.3 s to 24.4 s, `create_synthetic_monitor` 1.4 s to 9.5 s, `create_package_policy` 4.9 s to
+  61.9 s). On 9.5.8 the package lookup and the monitor create and update were measured, and wait
+  too. **Every other call stays at 10 s**: in the contract suite no request outside Fleet and
+  Synthetics had a registry connection open while it ran, and reassigning, upgrading
+  and unenrolling agents, one or several, and writing outputs did not get slower under a 5 s delay
+  (the upgrade of a single agent was measured only on a request that Kibana refused).
+  Two calls next to the listed ones were measured on both 9.6.0 and 9.5.8 and do not wait:
+  `delete_agent_policy`, also for a policy with package policies on it (2.7 s and 3.4 s, the same
+  with the delay), and `create_synthetic_private_location`, with the `synthetics` package absent
+  or installed (0.8 s to 0.9 s, the same with the delay). Creating the location does not install
+  that package, contrary to D60; creating the first monitor on it does (seen on 9.5.8).
+  **Why now**: on 2026-12-27 two live tests ran into the 10 s limit in one CI run, a monitor
+  update on 9.5.8 (Kibana finished it after about 13.5 s) and a package lookup on 9.6.0. A slow
+  registry is the likely cause, not a proven one: the delay reproduces both errors, but the run
+  kept no record of the registry's answer times. **Limits**: 60 s does not cover every case (the
+  61.9 s above); D65's guidance stays for a call that outlasts it. An unreachable Kibana that
+  does not refuse the connection now takes up to 60 s to fail on these calls. Which calls wait
+  depends on the stack's state, so another state could add one. Evidence:
+  `tests/unit/adapters/test_registry_timeout.py` (each call's timeout on the wire, and calls
+  that keep the default).
 
 ## Scope and licensing (probed on Basic)
 

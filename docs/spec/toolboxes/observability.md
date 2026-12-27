@@ -107,6 +107,10 @@ exclusions, not repeated here.
   location if that is deleted, and Kibana's own clean-up task removes it once it is older than 2
   minutes (15 for browser); the task runs right after the run and then every 20 minutes while
   any remain. The result is not read back (no public route).
+- **Monitor writes last as long as the package registry takes (D77).** Kibana asks the Elastic
+  Package Registry inside the create, update, delete and test run of a monitor and inside
+  `update_synthetic_private_location`, without a time limit of its own. Those requests wait up to
+  60 s before the timeout error, every other request of this toolbox 10 s.
 - **A parameter's value is write-only.** Neither create nor update returns it (Kibana's update
   response echoes the previous value; the shape has no field for it), and a payload rejection is
   scrubbed of it before it reaches the model. So a value `update_synthetic_param` replaces cannot
@@ -212,6 +216,8 @@ exclusions, not repeated here.
 
 ## Enforcement
 
+- `tests/unit/adapters/test_registry_timeout.py` — the five Synthetics calls that wait for the package
+  registry send 60 s; reading a monitor and creating or deleting a private location send none (D77)
 - `tests/unit/toolboxes/test_observability.py` — registers all 22 tools against a fake gateway
   and pins their hints and the absence of `space`; pins `get_synthetic_monitor`'s not-found,
   `list_apm_environments`' sentinel, `get_uptime_settings`' nested-email shape,
