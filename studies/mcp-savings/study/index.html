@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MCP savings study: data, harness and analysis</title>
+<style>
+:root{color-scheme:light dark}
+body{max-width:760px;margin:0 auto;padding:40px 16px 64px;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+h1{font-size:1.6rem;line-height:1.2}
+code{font-size:.9em;overflow-wrap:anywhere}
+li{margin:4px 0}
+</style>
+</head>
+<body>
+<p><a href="../">← MCP savings study</a></p>
+<h1>Data, harness and analysis</h1>
+<p>The files behind the results page. What each one is: <a href="README.md">README.md</a>. All of them, to browse: <a href="https://github.com/pedro-angel/mcp-for-kibana/tree/gh-pages/studies/mcp-savings/study">this folder on GitHub</a>.</p>
+<ul>
+<li><a href="data/rows.jsonl"><code>data/rows.jsonl</code></a>: one row per run</li>
+<li><a href="data/spans/spans.jsonl"><code>data/spans/spans.jsonl</code></a>: the CLI's own spans of those runs</li>
+<li><a href="data/analysis.json"><code>data/analysis.json</code></a> and <a href="data/RESULTS.md"><code>data/RESULTS.md</code></a>: the analysis planned before the runs</li>
+<li><a href="data/exploratory.json"><code>data/exploratory.json</code></a> and <a href="data/EXPLORATORY.md"><code>data/EXPLORATORY.md</code></a>: the exploratory analysis</li>
+<li><a href="harness/README.md"><code>harness/</code></a>: the frozen harness and the analysis scripts</li>
+<li><a href="docs/PULL_ROWS.md"><code>docs/PULL_ROWS.md</code></a>: how the rows and spans were pulled</li>
+<li><a href="build_site.py"><code>build_site.py</code></a>: writes the results page from <code>data/</code></li>
+</ul>
+</body>
+</html>

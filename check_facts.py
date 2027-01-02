@@ -35,7 +35,7 @@ from collections import defaultdict
 from html.parser import HTMLParser
 from pathlib import Path
 
-SERVER_TAG = "v0.4.0"  # the one place the pinned server release is set
+SERVER_TAG = "v0.7.0"  # the one place the pinned server release is set
 SERVER_GITHUB = "pedro-angel/mcp-for-kibana"
 
 HERE = Path(__file__).resolve().parent
@@ -195,9 +195,13 @@ class FactParser(HTMLParser):
         self.open: list[list] = []  # [key, text parts]
         self.facts: list[tuple[str, str]] = []
         self.text: list[str] = []
+        self.description = ""  # the page's <meta name="description">
 
     def handle_starttag(self, tag, attrs):
-        key = dict(attrs).get("data-fact")
+        attrs = dict(attrs)
+        if tag == "meta" and attrs.get("name") == "description":
+            self.description = attrs.get("content") or ""
+        key = attrs.get("data-fact")
         self.stack.append((tag, key))
         if key is not None:
             self.open.append([key, []])
@@ -235,9 +239,12 @@ def check(page: str, expected: dict[str, object]) -> list[str]:
             errors.append(f"{k}: missing from the page (source says {want!r})")
         else:
             errors += [f"{k}: page says {g!r}, source says {want!r}" for g in got if g != want]
+    counts = f"{expected['tools-total']} tools in {expected['toolbox-count']} toolboxes"
+    if counts not in p.description:
+        errors.append(f"description: the page's meta description does not say {counts!r}")
     # any x.y.z version anywhere in the text must be one the sources give
     allowed = {expected["version"], expected["study-kibana"], expected["study-server"]}
-    for v in sorted(set(re.findall(r"\b\d+\.\d+\.\d+\b", " ".join(p.text))) - allowed):
+    for v in sorted(set(re.findall(r"\b\d+\.\d+\.\d+\b", " ".join([*p.text, p.description]))) - allowed):
         errors.append(f"version {v} appears on the page but is not a checked fact")
     return errors
 
@@ -249,13 +256,15 @@ def expected_facts(repo: str | None) -> dict[str, object]:
 def self_test(expected: dict[str, object]) -> int:
     page = PAGE.read_text()
     assert check(page, expected) == [], "the real page must pass first"
+    # label: (text in front of the fact, the true value, a wrong one)
     mutations = {
-        "wrong version": ('data-fact="version">', '0.4.0', '0.3.0'),
-        "wrong Kibana versions": ('data-fact="kibana">', '9.4 and 9.5', '9.3 and 9.4'),
-        "wrong cost ratio": ('data-fact="cost:Opus 5.5">', '0.56', '0.50'),
-        "wrong interval": ('data-fact="cost-ci:Haiku 5.5">', '0.29–0.32', '0.28–0.32'),
-        "missing toolbox": ('<code data-fact="toolbox">', 'fleet', 'fleet-x'),
-        "wrong tool count": ('data-fact="toolbox-tools:cases">', '6', '7'),
+        "wrong version": ('data-fact="version">', expected["version"], "0.0.1"),
+        "wrong Kibana versions": ('data-fact="kibana">', expected["kibana"], "1.0 and 1.1"),
+        "wrong cost ratio": ('data-fact="cost:Opus 5.5">', expected["cost:Opus 5.5"], "9.99"),
+        "wrong interval": ('data-fact="cost-ci:Haiku 5.5">', expected["cost-ci:Haiku 5.5"], "9.98–9.99"),
+        "missing toolbox": ('<code data-fact="toolbox">', "fleet", "fleet-x"),
+        "wrong tool count": ('data-fact="toolbox-tools:cases">', expected["toolbox-tools:cases"], "999"),
+        "wrong description": ("An MCP server for Kibana: ", f"{expected['tools-total']} tools", "999 tools"),
     }
     failed = 0
     for label, (anchor, old, new) in mutations.items():
