@@ -145,8 +145,9 @@ requires a new one whenever anything outside the exempt paths
 (`scripts/experiment/runs/`, `.claude/plans/`, `CHANGELOG.md` itself) changed
 since the merge-base with `origin/main` (`changelog_entry = required` in
 `dod.config`, D54; run `git fetch origin main` first).
-If your change alters the tool surface, also update `docs/tools.md` and the
-relevant narrative page.
+If your change alters the tool surface, also update `docs/tools.md`, the
+relevant narrative page and the project site's landing page, `landing/index.html`
+(a test compares its counts with the code).
 
 ## Submitting Changes
 

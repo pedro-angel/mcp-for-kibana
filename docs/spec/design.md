@@ -238,3 +238,6 @@ mode enables host/origin protection on loopback binds.
   `profiles/README.md`) with the registry, each `docs/tools.md` table row's
   section and tier with the tool's toolbox and tier, the annotation table with
   the real hints, and every test the docs cite with `tests/`.
+- The project site's landing page, `landing/index.html`, states this tree's version, supported
+  Kibana versions and tool counts (`tests/unit/test_site.py`, D78), and `scripts/site.sh`
+  publishes it from the release tag.

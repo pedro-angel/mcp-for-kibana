@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mcp-for-kibana</title>
+<meta name="description" content="An MCP server for Kibana: 184 tools in 10 toolboxes you enable per deployment, each tool classified read, write or destructive. Install from PyPI.">
+<style>
+:root{color-scheme:light dark;--bg:#fbfbf9;--card:#ffffff;--fg:#1c1d1f;--muted:#55595f;--faint:#868b92;--rule:#e2e2de;
+--accent:#2d5bc8;--good:#16794a;--code:#f1f1ee}
+@media (prefers-color-scheme:dark){:root{--bg:#131416;--card:#1a1b1e;--fg:#e7e7e4;--muted:#a9adb3;--faint:#7c818a;--rule:#2d2f33;
+--accent:#86a8ff;--good:#4cc48a;--code:#1f2124}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+main{max-width:760px;margin:0 auto;padding:40px 16px 64px}
+h1{font-size:2rem;line-height:1.2;margin:0 0 6px;letter-spacing:-.01em}
+.sub{font-size:1.14rem;line-height:1.5;margin:0 0 12px}
+.meta{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 8px;padding:0;list-style:none;color:var(--muted);font-size:.9rem}
+.links{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 0 28px;padding:0;list-style:none;font-size:.95rem}
+h2{font-size:1.3rem;margin:44px 0 10px;padding-top:20px;border-top:1px solid var(--rule)}
+p,li{max-width:68ch}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:8px;padding:14px 16px 12px;margin:8px 0 0}
+.card h2{border:0;margin:0 0 6px;padding:0;font-size:1.15rem}
+.card p{margin:8px 0}
+.note{font-size:.88rem;color:var(--muted)}
+table{border-collapse:collapse;width:100%;font-size:.92rem;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+thead th{font-size:.8rem;color:var(--muted);font-weight:600;border-bottom:1px solid var(--faint)}
+tbody th{font-weight:600;white-space:nowrap}
+.num{text-align:right;white-space:nowrap}
+.ci{display:block;color:var(--faint);font-size:.78rem}
+.good{color:var(--good);font-weight:600}
+td.desc{color:var(--muted)}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+code{font-size:.88em;background:var(--code);padding:1px 4px;border-radius:4px;overflow-wrap:anywhere}
+pre{background:var(--code);border:1px solid var(--rule);border-radius:8px;padding:12px 14px;font-size:.8rem;line-height:1.5;overflow-x:auto;white-space:pre}
+pre code{background:none;padding:0}
+ul.facts{padding-left:20px}
+ul.facts li{margin:4px 0}
+a{color:var(--accent)}
+footer{margin-top:56px;padding-top:16px;border-top:1px solid var(--rule);font-size:.84rem;color:var(--muted)}
+@media (max-width:640px){
+ main{padding-top:28px}
+ h1{font-size:1.6rem}
+ .sub{font-size:1.05rem}
+ th,td{padding:6px 5px}
+ table{font-size:.86rem}
+ pre{font-size:.76rem;padding:10px 12px}
+}
+@media (max-width:359px){
+ .card tbody th{white-space:normal}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>mcp-for-kibana</h1>
+<p class="sub">An MCP server for Kibana: an LLM works with Kibana through <span data-fact="tools-total">184</span> purpose-built tools in <span data-fact="toolbox-count">10</span> toolboxes you enable per deployment, instead of about 610 raw REST endpoints.</p>
+<ul class="meta">
+<li>Version <span data-fact="version">0.7.0</span></li>
+<li>Kibana <span data-fact="kibana">9.5 and 9.6</span></li>
+<li>Python <span data-fact="python">3.12</span>+</li>
+<li>Apache 2.0</li>
+</ul>
+<ul class="links">
+<li><a href="https://github.com/pedro-angel/mcp-for-kibana">GitHub</a></li>
+<li><a href="https://pypi.org/project/mcp-for-kibana/">PyPI</a></li>
+<li><a href="https://mcp-for-kibana.readthedocs.io/">Documentation</a></li>
+<li><a href="https://github.com/pedro-angel/mcp-for-kibana/blob/main/CHANGELOG.md">Changelog</a></li>
+</ul>
+</header>
+
+<section class="card" aria-labelledby="savings">
+<h2 id="savings">Measured: MCP against Direct API</h2>
+<p>Claude Code did one long Kibana job <span data-fact="runs">600</span> times, with three models, either through this server's tools (<strong>MCP</strong>) or by calling Kibana's REST API itself from the shell with the pinned API reference (<strong>Direct API</strong>). Every run passed every check. Median per run, MCP ÷ Direct API; below 1, MCP is cheaper or faster.</p>
+<table>
+<thead><tr><th>Model</th><th class="num">Cost ratio</th><th class="num">Time ratio</th></tr></thead>
+<tbody>
+<tr><th>Haiku 5.5</th><td class="num"><span class="good" data-fact="cost:Haiku 5.5">0.31</span><span class="ci">95%: <span data-fact="cost-ci:Haiku 5.5">0.29–0.32</span></span></td><td class="num"><span class="good" data-fact="time:Haiku 5.5">0.35</span><span class="ci">95%: <span data-fact="time-ci:Haiku 5.5">0.33–0.36</span></span></td></tr>
+<tr><th>Sonnet 5.5</th><td class="num"><span class="good" data-fact="cost:Sonnet 5.5">0.76</span><span class="ci">95%: <span data-fact="cost-ci:Sonnet 5.5">0.73–0.79</span></span></td><td class="num"><span class="good" data-fact="time:Sonnet 5.5">0.68</span><span class="ci">95%: <span data-fact="time-ci:Sonnet 5.5">0.67–0.69</span></span></td></tr>
+<tr><th>Opus 5.5</th><td class="num"><span class="good" data-fact="cost:Opus 5.5">0.56</span><span class="ci">95%: <span data-fact="cost-ci:Opus 5.5">0.55–0.59</span></span></td><td class="num"><span class="good" data-fact="time:Opus 5.5">0.62</span><span class="ci">95%: <span data-fact="time-ci:Opus 5.5">0.58–0.66</span></span></td></tr>
+</tbody>
+</table>
+<p class="note">Limits: one job, Kibana <span data-fact="study-kibana">9.5.5</span>, server <span data-fact="study-server">0.4.0</span>, list-price cost. <span data-fact="warm">593</span> of <span data-fact="runs">600</span> runs started with the prompt already cached, so the ratios describe repeated use; on a cold cache (one run each) MCP cost more for <span data-fact="cold-costlier">Sonnet 5.5 and Opus 5.5</span>. Medians with 95% bootstrap intervals, from <a href="studies/mcp-savings/study/data/analysis.json"><code>analysis.json</code></a>.</p>
+<p><a href="studies/mcp-savings/">The full study: method, charts, data and harness</a></p>
+</section>
+
+<h2>What it does</h2>
+<ul class="facts">
+<li><strong>Composable toolboxes.</strong> Enable only the toolboxes a deployment needs with <code>KIBANA_MCP_TOOLBOXES</code>; the default is <code data-fact="default-toolboxes">dashboards,data-management</code>. Small local models get a small surface, big models can get more.</li>
+<li><strong>Tiered write safety.</strong> Every tool is classified read, write or destructive (<span data-fact="tier-read">74</span> / <span data-fact="tier-write">71</span> / <span data-fact="tier-destructive">39</span>). <code>KIBANA_MCP_TIER</code> caps the tier (default <code>write</code>); a tool above the cap is never shown to the model, not merely refused when called.</li>
+<li><strong>Dashboards from a declarative spec.</strong> The dashboards toolbox turns a simple spec into Kibana Lens visualizations and dashboards through Kibana's Dashboards and Visualizations APIs. Elastic marks those APIs Technical Preview, so their shapes may still change between Kibana releases.</li>
+<li><strong>Your key, your permissions.</strong> Stdio for a single local user, or streamable HTTP in a container for several. Each request carries the caller's own Kibana API key, so Kibana's access control and audit log stay per user.</li>
+<li><strong>Basic license.</strong> Every tool works on a Basic (free) Kibana license; features that need a paid Elastic subscription are out of scope.</li>
+</ul>
+
+<table class="tb">
+<thead><tr><th>Toolbox</th><th class="num">Tools</th><th class="desc">Covers</th></tr></thead>
+<tbody>
+<tr><th><code data-fact="toolbox">dashboards</code></th><td class="num" data-fact="toolbox-tools:dashboards">17</td><td class="desc">Lens visualizations and dashboards from a declarative spec</td></tr>
+<tr><th><code data-fact="toolbox">data-management</code></th><td class="num" data-fact="toolbox-tools:data-management">17</td><td class="desc">Data views, short URLs, saved objects (find, get, export, import)</td></tr>
+<tr><th><code data-fact="toolbox">alerting</code></th><td class="num" data-fact="toolbox-tools:alerting">22</td><td class="desc">Alerting rules and connectors: create, edit, mute, snooze</td></tr>
+<tr><th><code data-fact="toolbox">cases</code></th><td class="num" data-fact="toolbox-tools:cases">6</td><td class="desc">Cases: create, comment, update status</td></tr>
+<tr><th><code data-fact="toolbox">security-detections</code></th><td class="num" data-fact="toolbox-tools:security-detections">30</td><td class="desc">Detection rules, exception lists (copy, export, import), value lists</td></tr>
+<tr><th><code data-fact="toolbox">fleet</code></th><td class="num" data-fact="toolbox-tools:fleet">41</td><td class="desc">Agents, agent and package policies, integrations, outputs, enrollment</td></tr>
+<tr><th><code data-fact="toolbox">streams</code></th><td class="num" data-fact="toolbox-tools:streams">12</td><td class="desc">Streams: list, summary, ingest and processing (Technical Preview)</td></tr>
+<tr><th><code data-fact="toolbox">observability</code></th><td class="num" data-fact="toolbox-tools:observability">22</td><td class="desc">Synthetics monitors, parameters and private locations, Uptime settings, APM agent configuration</td></tr>
+<tr><th><code data-fact="toolbox">platform-admin</code></th><td class="num" data-fact="toolbox-tools:platform-admin">14</td><td class="desc">Spaces, roles, upgrade readiness, copying and sharing saved objects between spaces</td></tr>
+<tr><th><code data-fact="toolbox">platform-health</code></th><td class="num" data-fact="toolbox-tools:platform-health">3</td><td class="desc">Cluster and Kibana status and health</td></tr>
+</tbody>
+</table>
+<p class="note">Arguments and return shape of every tool: <a href="https://mcp-for-kibana.readthedocs.io/en/latest/tools/">tool reference</a>.</p>
+
+<h2>Install</h2>
+<p>From PyPI, with a Kibana API key:</p>
+<pre><code>export KIBANA_URL=https://your-kibana.example.com
+export KIBANA_API_KEY=&lt;your Kibana API key&gt;
+uvx <span data-fact="package">mcp-for-kibana</span>
+# or: pip install mcp-for-kibana</code></pre>
+<p>It runs on stdio by default. Connecting Claude Code, LM Studio or an HTTP client, and a disposable local Kibana with sample data: <a href="https://mcp-for-kibana.readthedocs.io/en/latest/user-guide/">user guide</a>, <a href="https://mcp-for-kibana.readthedocs.io/en/latest/configuration/">configuration</a>, <a href="https://mcp-for-kibana.readthedocs.io/en/latest/deployment/">deployment</a>.</p>
+
+<h2>Studies</h2>
+<ul class="facts">
+<li><a href="studies/mcp-savings/"><strong>MCP savings study</strong></a>: cost and time of Claude Code on one Kibana job through this server against Kibana's REST API; <span data-fact="runs">600</span> runs, three models, October 2026. Data, frozen harness and analysis included.</li>
+</ul>
+
+<footer>
+<p>An independent, community project, not affiliated with, endorsed by or supported by Elastic N.V. "Kibana" and "Elasticsearch" are trademarks of Elastic N.V. Provided as is, under the <a href="https://github.com/pedro-angel/mcp-for-kibana/blob/main/LICENSE">Apache License 2.0</a>.</p>
+<p>The version, Kibana versions, toolboxes and measured numbers on this page are checked against the server's source at its release tag and the study's data files by <a href="check_facts.py"><code>check_facts.py</code></a>.</p>
+</footer>
+</main>
+</body>
+</html>

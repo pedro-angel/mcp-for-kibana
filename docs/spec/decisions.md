@@ -2479,6 +2479,19 @@ this ledger stands without them.
   hooks gets a limit of 20 minutes, because the script's tests take longer. Evidence:
   `scripts/test_independent_review.py`.
 
+- **D78 (2027-01-02)** — The project site's landing page has its source on `main`, in `landing/`,
+  and is published from the release tag. Before, it was edited on `gh-pages`, which no test or
+  review covers, and it still showed 0.4.0 when 0.7.0 was out. `tests/unit/test_site.py` compares
+  the page with the tree it is in, so the release PR, which changes the version, must update the
+  page too; that is before the tag, so the public page never has to be ahead of a release for the
+  tests to pass. After the release, `scripts/site.sh publish` copies the files from the tag to
+  `gh-pages`, byte for byte, and compares the live page with the tag. It is run by hand: no
+  workflow gets a permission to write the branch. The script builds its commit from the branch's
+  own tree and replaces three named files, because the branch also holds the studies' data, which
+  stays there and is never rewritten. The page's measured numbers come from that data, so they are
+  checked at publishing (`landing/check_facts.py`) and not in the unit tests. The folder is not
+  called `site/`, which is the output of `make docs`.
+
 ## Superseded
 
 - ~~D51's refusal of every `uninstall_package` under Fleet space awareness,

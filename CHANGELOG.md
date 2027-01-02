@@ -56,6 +56,11 @@ version section.
   serving the files), the server started over stdio off the checkout, and its tools
   listed. Run by hand against 0.7.0, it listed 27 tools.
 
+- **The project site's landing page is kept with the code.** Its source is now in `landing/`, a
+  unit test fails when its version, Kibana versions or tool counts differ from the code, and
+  `scripts/site.sh publish` copies it from the release tag to the site after each release, then
+  compares the live page with it. `AGENTS.md` lists the steps of a release (D78).
+
 ### Changed
 
 - **Calls that can wait for Elastic's package registry get a 60 s timeout.** Kibana asks the
