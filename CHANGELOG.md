@@ -164,6 +164,14 @@ version section.
   client's 10 s timeout; `elastic_agent` took 10.9 s on 9.4.9 and 9.1 s on 9.5.6.
   Those calls now wait up to 60 s (D68).
 
+- **kibana-py 0.11.0: Kibana 9.5.9, and fastmcp 4.2.11.** `uv.lock` moves kibana-py from 0.10.1
+  to 0.11.0, which moves the supported 9.5 pin from 9.5.8 to 9.5.9, so the CI contract matrix
+  now runs 9.6.0 and 9.5.9. The newest supported version is still 9.6.0, so the stack pins stay
+  there; the docs and decision D30 name the new set. kibana-py now refuses an empty selection in
+  Fleet's bulk agent actions, which the tools here already did. fastmcp (and fastmcp-slim) moves
+  from 4.2.10 to 4.2.11, a release with upstream security fixes, and truststore, which the
+  Docker image gets through fastmcp, from 0.10.4 to 0.10.5 (from Dependabot PR 97).
+
 - **OpenTelemetry 1.46.2, mypy 2.5.0 and other tool bumps.** `uv.lock` moves
   opentelemetry-sdk and opentelemetry-exporter-otlp-proto-http (the `otel` extra)
   from 1.46.1 to 1.46.2, and the development tools ruff 0.17.7 to 0.17.8, mypy
