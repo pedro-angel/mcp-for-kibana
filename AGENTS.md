@@ -158,6 +158,29 @@ with `scripts/stack.sh up && scripts/stack.sh seed` before the next live tier.
 - `.env.local` and `~/.lmstudio/mcp.json` are user-owned: never written by
   tooling or agents.
 
+## Releases
+
+1. **The release PR**, `chore: release X.Y.Z`, goes through [Merging a PR](#merging-a-pr). It changes:
+   - the version in `pyproject.toml`, `kibana_mcp.__version__`, `tests/unit/test_scaffold.py` and
+     `uv.lock`;
+   - `CHANGELOG.md`: `[Unreleased]` becomes `[X.Y.Z]` with the date, under a new, empty
+     `[Unreleased]`, and the compare links follow;
+   - the status headline of `README.md` and `docs/index.md`, and, for a new minor version, the table
+     in `SECURITY.md`;
+   - the project site's landing page, `landing/index.html`. `tests/unit/test_site.py` fails until its
+     version, Kibana versions and tool counts match the tree. Nothing tests its text: compare what
+     each toolbox covers with the table in `README.md` by hand.
+2. **The tag.** When `main`'s CI is green on the merge commit, the maintainer pushes the annotated
+   tag `vX.Y.Z` on it. `release.yml` publishes to PyPI, installs the package from there and creates
+   the GitHub release.
+3. **The site.** When `release.yml` is green, run `scripts/site.sh publish vX.Y.Z`. It copies the
+   files of `landing/` from the tag to the `gh-pages` branch, byte for byte, checks the page's facts
+   first, pushes, and waits until <https://pedro-angel.github.io/mcp-for-kibana/> shows that page.
+   The release is done when it says OK. `scripts/site.sh check` repeats the comparison at any time.
+
+The site's own files are changed in `landing/` only, never on `gh-pages`. That branch also holds the
+studies and their data, for which it may be the only copy: nothing there is deleted or rewritten.
+
 ## Merging a PR
 
 Every check runs before the push that puts a commit on a PR, and CI repeats it as a failsafe. So
