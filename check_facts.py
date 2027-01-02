@@ -240,7 +240,7 @@ def check(page: str, expected: dict[str, object]) -> list[str]:
         else:
             errors += [f"{k}: page says {g!r}, source says {want!r}" for g in got if g != want]
     counts = f"{expected['tools-total']} tools in {expected['toolbox-count']} toolboxes"
-    if counts not in p.description:
+    if not re.search(rf"\b{re.escape(counts)}\b", p.description):
         errors.append(f"description: the page's meta description does not say {counts!r}")
     # any x.y.z version anywhere in the text must be one the sources give
     allowed = {expected["version"], expected["study-kibana"], expected["study-server"]}
@@ -265,6 +265,7 @@ def self_test(expected: dict[str, object]) -> int:
         "missing toolbox": ('<code data-fact="toolbox">', "fleet", "fleet-x"),
         "wrong tool count": ('data-fact="toolbox-tools:cases">', expected["toolbox-tools:cases"], "999"),
         "wrong description": ("An MCP server for Kibana: ", f"{expected['tools-total']} tools", "999 tools"),
+        "longer number in the description": ("An MCP server for Kibana: ", f"{expected['tools-total']} tools", f"1{expected['tools-total']} tools"),
     }
     failed = 0
     for label, (anchor, old, new) in mutations.items():
@@ -274,10 +275,15 @@ def self_test(expected: dict[str, object]) -> int:
         ok = bool(errs)
         failed += not ok
         print(f"{'caught' if ok else 'MISSED'}: {label}" + (f" -> {errs[0]}" if ok else ""))
-    stray = page.replace("</footer>", "<p>Now on 0.9.9.</p></footer>", 1)
-    errs = check(stray, expected)
-    failed += not errs
-    print(f"{'caught' if errs else 'MISSED'}: unchecked version in text" + (f" -> {errs[0]}" if errs else ""))
+    strays = {
+        "unchecked version in text": ("</footer>", "<p>Now on 0.9.9.</p></footer>"),
+        "unchecked version in the description": ("Install from PyPI.", "Install 0.9.9 from PyPI."),
+    }
+    for label, (old, new) in strays.items():
+        assert page.count(old) == 1, (label, old)
+        errs = check(page.replace(old, new), expected)
+        failed += not errs
+        print(f"{'caught' if errs else 'MISSED'}: {label}" + (f" -> {errs[0]}" if errs else ""))
     print("self-test " + ("PASS" if not failed else f"FAIL ({failed} missed)"))
     return 1 if failed else 0
 
