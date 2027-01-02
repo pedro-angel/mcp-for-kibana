@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>mcp-for-kibana</title>
-<meta name="description" content="An MCP server for Kibana: 143 tools in 10 toolboxes you enable per deployment, each tool classified read, write or destructive. Install from PyPI.">
+<meta name="description" content="An MCP server for Kibana: 184 tools in 10 toolboxes you enable per deployment, each tool classified read, write or destructive. Install from PyPI.">
 <style>
 :root{color-scheme:light dark;--bg:#fbfbf9;--card:#ffffff;--fg:#1c1d1f;--muted:#55595f;--faint:#868b92;--rule:#e2e2de;
 --accent:#2d5bc8;--good:#16794a;--code:#f1f1ee}
@@ -54,10 +54,10 @@ footer{margin-top:56px;padding-top:16px;border-top:1px solid var(--rule);font-si
 <main>
 <header>
 <h1>mcp-for-kibana</h1>
-<p class="sub">An MCP server for Kibana: an LLM works with Kibana through <span data-fact="tools-total">143</span> purpose-built tools in <span data-fact="toolbox-count">10</span> toolboxes you enable per deployment, instead of about 610 raw REST endpoints.</p>
+<p class="sub">An MCP server for Kibana: an LLM works with Kibana through <span data-fact="tools-total">184</span> purpose-built tools in <span data-fact="toolbox-count">10</span> toolboxes you enable per deployment, instead of about 610 raw REST endpoints.</p>
 <ul class="meta">
-<li>Version <span data-fact="version">0.4.0</span></li>
-<li>Kibana <span data-fact="kibana">9.4 and 9.5</span></li>
+<li>Version <span data-fact="version">0.7.0</span></li>
+<li>Kibana <span data-fact="kibana">9.5 and 9.6</span></li>
 <li>Python <span data-fact="python">3.12</span>+</li>
 <li>Apache 2.0</li>
 </ul>
@@ -87,7 +87,7 @@ footer{margin-top:56px;padding-top:16px;border-top:1px solid var(--rule);font-si
 <h2>What it does</h2>
 <ul class="facts">
 <li><strong>Composable toolboxes.</strong> Enable only the toolboxes a deployment needs with <code>KIBANA_MCP_TOOLBOXES</code>; the default is <code data-fact="default-toolboxes">dashboards,data-management</code>. Small local models get a small surface, big models can get more.</li>
-<li><strong>Tiered write safety.</strong> Every tool is classified read, write or destructive (<span data-fact="tier-read">68</span> / <span data-fact="tier-write">45</span> / <span data-fact="tier-destructive">30</span>). <code>KIBANA_MCP_TIER</code> caps the tier (default <code>write</code>); a tool above the cap is never shown to the model, not merely refused when called.</li>
+<li><strong>Tiered write safety.</strong> Every tool is classified read, write or destructive (<span data-fact="tier-read">74</span> / <span data-fact="tier-write">71</span> / <span data-fact="tier-destructive">39</span>). <code>KIBANA_MCP_TIER</code> caps the tier (default <code>write</code>); a tool above the cap is never shown to the model, not merely refused when called.</li>
 <li><strong>Dashboards from a declarative spec.</strong> The dashboards toolbox turns a simple spec into Kibana Lens visualizations and dashboards through Kibana's Dashboards and Visualizations APIs. Elastic marks those APIs Technical Preview, so their shapes may still change between Kibana releases.</li>
 <li><strong>Your key, your permissions.</strong> Stdio for a single local user, or streamable HTTP in a container for several. Each request carries the caller's own Kibana API key, so Kibana's access control and audit log stay per user.</li>
 <li><strong>Basic license.</strong> Every tool works on a Basic (free) Kibana license; features that need a paid Elastic subscription are out of scope.</li>
@@ -96,15 +96,15 @@ footer{margin-top:56px;padding-top:16px;border-top:1px solid var(--rule);font-si
 <table class="tb">
 <thead><tr><th>Toolbox</th><th class="num">Tools</th><th class="desc">Covers</th></tr></thead>
 <tbody>
-<tr><th><code data-fact="toolbox">dashboards</code></th><td class="num" data-fact="toolbox-tools:dashboards">16</td><td class="desc">Lens visualizations and dashboards from a declarative spec</td></tr>
-<tr><th><code data-fact="toolbox">data-management</code></th><td class="num" data-fact="toolbox-tools:data-management">11</td><td class="desc">Data views and short URLs</td></tr>
-<tr><th><code data-fact="toolbox">alerting</code></th><td class="num" data-fact="toolbox-tools:alerting">15</td><td class="desc">Alerting rules and connectors</td></tr>
+<tr><th><code data-fact="toolbox">dashboards</code></th><td class="num" data-fact="toolbox-tools:dashboards">17</td><td class="desc">Lens visualizations and dashboards from a declarative spec</td></tr>
+<tr><th><code data-fact="toolbox">data-management</code></th><td class="num" data-fact="toolbox-tools:data-management">17</td><td class="desc">Data views, short URLs, saved objects (find, get, export, import)</td></tr>
+<tr><th><code data-fact="toolbox">alerting</code></th><td class="num" data-fact="toolbox-tools:alerting">22</td><td class="desc">Alerting rules and connectors: create, edit, mute, snooze</td></tr>
 <tr><th><code data-fact="toolbox">cases</code></th><td class="num" data-fact="toolbox-tools:cases">6</td><td class="desc">Cases: create, comment, update status</td></tr>
-<tr><th><code data-fact="toolbox">security-detections</code></th><td class="num" data-fact="toolbox-tools:security-detections">25</td><td class="desc">Detection rules, exception lists, value lists</td></tr>
-<tr><th><code data-fact="toolbox">fleet</code></th><td class="num" data-fact="toolbox-tools:fleet">35</td><td class="desc">Agents, agent and package policies, outputs, enrollment</td></tr>
+<tr><th><code data-fact="toolbox">security-detections</code></th><td class="num" data-fact="toolbox-tools:security-detections">30</td><td class="desc">Detection rules, exception lists (copy, export, import), value lists</td></tr>
+<tr><th><code data-fact="toolbox">fleet</code></th><td class="num" data-fact="toolbox-tools:fleet">41</td><td class="desc">Agents, agent and package policies, integrations, outputs, enrollment</td></tr>
 <tr><th><code data-fact="toolbox">streams</code></th><td class="num" data-fact="toolbox-tools:streams">12</td><td class="desc">Streams: list, summary, ingest and processing (Technical Preview)</td></tr>
-<tr><th><code data-fact="toolbox">observability</code></th><td class="num" data-fact="toolbox-tools:observability">10</td><td class="desc">Synthetics monitors, Uptime settings, APM agent configuration</td></tr>
-<tr><th><code data-fact="toolbox">platform-admin</code></th><td class="num" data-fact="toolbox-tools:platform-admin">10</td><td class="desc">Spaces, roles, upgrade readiness</td></tr>
+<tr><th><code data-fact="toolbox">observability</code></th><td class="num" data-fact="toolbox-tools:observability">22</td><td class="desc">Synthetics monitors, parameters and private locations, Uptime settings, APM agent configuration</td></tr>
+<tr><th><code data-fact="toolbox">platform-admin</code></th><td class="num" data-fact="toolbox-tools:platform-admin">14</td><td class="desc">Spaces, roles, upgrade readiness, copying and sharing saved objects between spaces</td></tr>
 <tr><th><code data-fact="toolbox">platform-health</code></th><td class="num" data-fact="toolbox-tools:platform-health">3</td><td class="desc">Cluster and Kibana status and health</td></tr>
 </tbody>
 </table>

@@ -9,7 +9,9 @@ script works out what each one must say and fails if the page disagrees:
   mcp-for-kibana source at SERVER_TAG: pyproject.toml, README.md, the toolbox
   registry, each toolbox's @mcp.tool declarations and config.py;
 - measured numbers (cost and time ratios with 95% intervals, runs, warm runs,
-  cold-start result, study versions) from studies/mcp-savings/study/data/.
+  cold-start result, study versions) from studies/mcp-savings/study/data/;
+- the page's meta description: the tool and toolbox counts;
+- any other x.y.z version in the text or the description: none is allowed.
 
 Standard library only (Python 3.11+). Usage, from this folder:
 
@@ -35,7 +37,7 @@ from collections import defaultdict
 from html.parser import HTMLParser
 from pathlib import Path
 
-SERVER_TAG = "v0.4.0"  # the one place the pinned server release is set
+SERVER_TAG = "v0.7.0"  # the one place the pinned server release is set
 SERVER_GITHUB = "pedro-angel/mcp-for-kibana"
 
 HERE = Path(__file__).resolve().parent
@@ -195,9 +197,13 @@ class FactParser(HTMLParser):
         self.open: list[list] = []  # [key, text parts]
         self.facts: list[tuple[str, str]] = []
         self.text: list[str] = []
+        self.description = ""  # the page's <meta name="description">
 
     def handle_starttag(self, tag, attrs):
-        key = dict(attrs).get("data-fact")
+        attrs = dict(attrs)
+        if attrs.get("name") == "description":
+            self.description = str(attrs.get("content"))
+        key = attrs.get("data-fact")
         self.stack.append((tag, key))
         if key is not None:
             self.open.append([key, []])
@@ -235,9 +241,12 @@ def check(page: str, expected: dict[str, object]) -> list[str]:
             errors.append(f"{k}: missing from the page (source says {want!r})")
         else:
             errors += [f"{k}: page says {g!r}, source says {want!r}" for g in got if g != want]
+    counts = f"{expected['tools-total']} tools in {expected['toolbox-count']} toolboxes"
+    if f" {counts}" not in p.description:  # the space: "1184 tools" is not "184 tools"
+        errors.append(f"description: the page's meta description does not say {counts!r}")
     # any x.y.z version anywhere in the text must be one the sources give
     allowed = {expected["version"], expected["study-kibana"], expected["study-server"]}
-    for v in sorted(set(re.findall(r"\b\d+\.\d+\.\d+\b", " ".join(p.text))) - allowed):
+    for v in sorted(set(re.findall(r"\b\d+\.\d+\.\d+\b", " ".join([*p.text, p.description]))) - allowed):
         errors.append(f"version {v} appears on the page but is not a checked fact")
     return errors
 
@@ -249,28 +258,41 @@ def expected_facts(repo: str | None) -> dict[str, object]:
 def self_test(expected: dict[str, object]) -> int:
     page = PAGE.read_text()
     assert check(page, expected) == [], "the real page must pass first"
+    tools, boxes = f"{expected['tools-total']} tools", f"{expected['toolbox-count']} toolboxes"
+    intro = "An MCP server for Kibana: "  # the start of the description
+
+    def fact(key: str, wrong: str) -> tuple[str, str]:
+        return f'data-fact="{key}">{expected[key]}', f'data-fact="{key}">{wrong}'
+
+    # label: (text on the page, what to put there, the start of the error that must come)
     mutations = {
-        "wrong version": ('data-fact="version">', '0.4.0', '0.3.0'),
-        "wrong Kibana versions": ('data-fact="kibana">', '9.4 and 9.5', '9.3 and 9.4'),
-        "wrong cost ratio": ('data-fact="cost:Opus 5.5">', '0.56', '0.50'),
-        "wrong interval": ('data-fact="cost-ci:Haiku 5.5">', '0.29–0.32', '0.28–0.32'),
-        "missing toolbox": ('<code data-fact="toolbox">', 'fleet', 'fleet-x'),
-        "wrong tool count": ('data-fact="toolbox-tools:cases">', '6', '7'),
+        "wrong version": (*fact("version", "0.0.1"), "version: page says"),
+        "wrong Kibana versions": (*fact("kibana", "1.0 and 1.1"), "kibana: page says"),
+        "wrong cost ratio": (*fact("cost:Opus 5.5", "9.99"), "cost:Opus 5.5: page says"),
+        "wrong interval": (*fact("cost-ci:Haiku 5.5", "9.98–9.99"), "cost-ci:Haiku 5.5: page says"),
+        "wrong tool count": (*fact("toolbox-tools:cases", "999"), "toolbox-tools:cases: page says"),
+        "missing toolbox": ('data-fact="toolbox">fleet', 'data-fact="toolbox">fleet-x', "toolbox: page lists"),
+        "missing fact": ('data-fact="python"', "", "python: missing from the page"),
+        "unknown fact": ("</footer>", '<p data-fact="stars">5</p></footer>', "stars: on the page but"),
+        "unchecked version in text": ("</footer>", "<p>Now on 0.9.9.</p></footer>", "version 0.9.9 appears"),
+        "description: wrong tools": (f"{intro}{tools}", f"{intro}999 tools", "description:"),
+        "description: longer number": (f"{intro}{tools}", f"{intro}1{tools}", "description:"),
+        "description: wrong toolboxes": (f"{tools} in {boxes}", f"{tools} in 999 toolboxes", "description:"),
+        "description: only in another meta tag": (
+            f"{intro}{tools} in {boxes}",
+            f'{intro}many tools"><meta name="other" content="{intro}{tools} in {boxes}',
+            "description:",
+        ),
+        "description: unchecked version": (f"{intro}{tools}", f"{intro}0.9.9, {tools}", "version 0.9.9 appears"),
     }
-    failed = 0
-    for label, (anchor, old, new) in mutations.items():
-        assert page.count(anchor + old) >= 1, (label, anchor + old)
-        bad = page.replace(anchor + old, anchor + new, 1)
-        errs = check(bad, expected)
-        ok = bool(errs)
-        failed += not ok
-        print(f"{'caught' if ok else 'MISSED'}: {label}" + (f" -> {errs[0]}" if ok else ""))
-    stray = page.replace("</footer>", "<p>Now on 0.9.9.</p></footer>", 1)
-    errs = check(stray, expected)
-    failed += not errs
-    print(f"{'caught' if errs else 'MISSED'}: unchecked version in text" + (f" -> {errs[0]}" if errs else ""))
-    print("self-test " + ("PASS" if not failed else f"FAIL ({failed} missed)"))
-    return 1 if failed else 0
+    missed = 0
+    for label, (old, new, error) in mutations.items():
+        assert page.count(old) == 1, (label, old)
+        errs = [e for e in check(page.replace(old, new), expected) if e.startswith(error)]
+        missed += not errs
+        print(f"caught: {label} -> {errs[0]}" if errs else f"MISSED: {label}")
+    print("self-test " + ("PASS" if not missed else f"FAIL ({missed} missed)"))
+    return 1 if missed else 0
 
 
 def main() -> int:
